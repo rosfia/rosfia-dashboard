@@ -3,6 +3,8 @@
 import { useActionState, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, BriefcaseBusiness, CalendarDays, Check, ChevronDown, CircleHelp, ClipboardList, FileText, HandCoins, LayoutDashboard, Menu, Megaphone, MessageSquareText, PackageCheck, Plus, Search, Sparkles, Users, Wallet, X } from 'lucide-react'
+import { GrowthIntelligence } from '@/components/growth-intelligence'
+import type { getGrowthSnapshot } from '@/lib/growth-data'
 import { createStudioRecord, recordInvoicePayment, updateStudioStatus, type StudioResource } from '@/app/actions/studio'
 import { authClient } from '@/lib/auth/client'
 import type { getStudioSnapshot } from '@/lib/studio-data'
@@ -12,7 +14,7 @@ type ResourceKey = Exclude<StudioResource, 'channelPosts'> | 'channelPosts'
 type DisplayRecord = { id: string; title: string; subtitle: string; status: string; meta: string; amount?: number; remaining?: number }
 type Field = { name: string; label: string; type?: 'text' | 'email' | 'tel' | 'number' | 'date' | 'datetime-local' | 'textarea' | 'select' | 'checkbox'; required?: boolean; placeholder?: string; options?: string[]; related?: 'clients' | 'projects' | 'vendors' | 'campaigns' }
 
-const sections: { key: ResourceKey | 'overview'; label: string; icon: typeof LayoutDashboard; group: string }[] = [
+const sections: { key: ResourceKey | 'overview' | 'growth'; label: string; icon: typeof LayoutDashboard; group: string }[] = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard, group: 'Workspace' },
   { key: 'leads', label: 'Enquiries', icon: Sparkles, group: 'Workspace' },
   { key: 'clients', label: 'Clients', icon: Users, group: 'Workspace' },
@@ -25,6 +27,7 @@ const sections: { key: ResourceKey | 'overview'; label: string; icon: typeof Lay
   { key: 'channelPosts', label: 'Content planner', icon: MessageSquareText, group: 'Growth' },
   { key: 'vendors', label: 'Suppliers', icon: PackageCheck, group: 'Growth' },
   { key: 'feedback', label: 'Client feedback', icon: ClipboardList, group: 'Growth' },
+  { key: 'growth', label: 'Growth intelligence', icon: Activity, group: 'Growth' },
 ]
 
 const fields: Record<ResourceKey, Field[]> = {
@@ -109,14 +112,14 @@ function getRows(data: Snapshot, key: ResourceKey): DisplayRecord[] {
   return records.feedback.map((row) => ({ id: row.id, title: `${row.rating}/5 client rating`, subtitle: row.comments || 'No written feedback', status: '', meta: displayDate(row.receivedAt) }))
 }
 
-export function StudioWorkspace({ data }: { data: Snapshot }) {
-  const [active, setActive] = useState<ResourceKey | 'overview'>('overview')
+export function StudioWorkspace({ data, growthData }: { data: Snapshot; growthData: Awaited<ReturnType<typeof getGrowthSnapshot>> }) {
+  const [active, setActive] = useState<ResourceKey | 'overview' | 'growth'>('overview')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [createOpen, setCreateOpen] = useState(false)
   const [notice, setNotice] = useState('')
   const section = sections.find((item) => item.key === active)!
-  const currentRows = active === 'overview' ? [] : getRows(data, active)
+  const currentRows = active === 'overview' || active === 'growth' ? [] : getRows(data, active)
   const filteredRows = useMemo(() => currentRows.filter((row) => `${row.title} ${row.subtitle} ${row.status} ${row.meta}`.toLowerCase().includes(search.toLowerCase())), [currentRows, search])
   const activeLeads = data.records.leads.filter((lead) => !['won', 'lost'].includes(lead.status)).length
   const openInvoices = data.records.invoices.filter((invoice) => !['paid', 'cancelled'].includes(invoice.status))
@@ -141,17 +144,17 @@ export function StudioWorkspace({ data }: { data: Snapshot }) {
       </aside>
 
       <main className="studio-main">
-        <header className="studio-topbar"><div className="studio-crumb"><button className="studio-menu-button" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><Menu size={19} /></button><span>Rofsia Studio</span><span className="crumb-slash">/</span><strong>{section.label}</strong></div><div className="studio-top-actions"><label className="studio-search"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={`Search ${active === 'overview' ? 'your studio' : section.label.toLowerCase()}`} aria-label="Search studio records" /></label><button className="studio-icon-button" aria-label="Notifications" onClick={() => setNotice(data.summary.openTasks ? `You have ${data.summary.openTasks} open studio task${data.summary.openTasks === 1 ? '' : 's'}.` : 'You’re all caught up.')}><Bell size={18} /></button><span className="studio-top-divider" /><button className="studio-profile" onClick={handleSignOut} aria-label={`Sign out ${data.user.name}`}><span className="studio-avatar">{data.user.name.slice(0, 1).toUpperCase()}</span></button></div></header>
+        <header className="studio-topbar"><div className="studio-crumb"><button className="studio-menu-button" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><Menu size={19} /></button><span>Rofsia Studio</span><span className="crumb-slash">/</span><strong>{section.label}</strong></div><div className="studio-top-actions"><label className="studio-search"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={active === 'overview' ? 'Search your studio' : `Search ${section.label.toLowerCase()}`} aria-label="Search studio records" disabled={active === 'growth'} /></label><button className="studio-icon-button" aria-label="Notifications" onClick={() => setNotice(data.summary.openTasks ? `You have ${data.summary.openTasks} open studio task${data.summary.openTasks === 1 ? '' : 's'}.` : 'You’re all caught up.')}><Bell size={18} /></button><span className="studio-top-divider" /><button className="studio-profile" onClick={handleSignOut} aria-label={`Sign out ${data.user.name}`}><span className="studio-avatar">{data.user.name.slice(0, 1).toUpperCase()}</span></button></div></header>
 
         <div className="studio-content">
-          {active === 'overview' ? <Overview data={data} activeLeads={activeLeads} openInvoices={openInvoices} nextSteps={nextSteps} onNavigate={(key) => setActive(key)} onCreate={() => { setActive('projects'); setCreateOpen(true) }} /> : <section className="records-view"><div className="page-heading"><div><span className="studio-eyebrow"><span /> {section.group.toUpperCase()}</span><h1>{section.label}</h1><p>Keep the detail, the next action, and the business context together.</p></div><button className="studio-primary-button" onClick={() => setCreateOpen(true)}><Plus size={16} /> Add {section.key === 'channelPosts' ? 'draft' : section.key === 'feedback' ? 'feedback' : section.key === 'leads' ? 'enquiry' : section.key.slice(0, -1)}</button></div><div className="records-toolbar"><span>{filteredRows.length} {filteredRows.length === 1 ? 'record' : 'records'}</span><span>Private to your workspace</span></div><RecordList resource={active} rows={filteredRows} />
+          {active === 'overview' ? <Overview data={data} activeLeads={activeLeads} openInvoices={openInvoices} nextSteps={nextSteps} onNavigate={(key) => setActive(key)} onCreate={() => { setActive('projects'); setCreateOpen(true) }} /> : active === 'growth' ? <GrowthIntelligence data={growthData} /> : <section className="records-view"><div className="page-heading"><div><span className="studio-eyebrow"><span /> {section.group.toUpperCase()}</span><h1>{section.label}</h1><p>Keep the detail, the next action, and the business context together.</p></div><button className="studio-primary-button" onClick={() => setCreateOpen(true)}><Plus size={16} /> Add {section.key === 'channelPosts' ? 'draft' : section.key === 'feedback' ? 'feedback' : section.key === 'leads' ? 'enquiry' : section.key.slice(0, -1)}</button></div><div className="records-toolbar"><span>{filteredRows.length} {filteredRows.length === 1 ? 'record' : 'records'}</span><span>Private to your workspace</span></div><RecordList resource={active} rows={filteredRows} />
             {active === 'invoices' && <div className="finance-note"><Wallet size={18} /><div><strong>Outstanding balance</strong><span>{money(data.summary.outstanding)} across {openInvoices.length} open invoices</span></div></div>}
           </section>}
           <footer className="studio-footer"><span>ROFSIA STUDIO · DHAKA</span><span>BDT · All business records are account-scoped</span></footer>
         </div>
       </main>
 
-      {createOpen && active !== 'overview' && <CreateModal resource={active} data={data} onClose={() => setCreateOpen(false)} />}
+      {createOpen && active !== 'overview' && active !== 'growth' && <CreateModal resource={active} data={data} onClose={() => setCreateOpen(false)} />}
       {notice && <div className="studio-toast" role="status"><Check size={15} />{notice}<button aria-label="Dismiss notification" onClick={() => setNotice('')}><X size={14} /></button></div>}
     </div>
   )

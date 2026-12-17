@@ -1,10 +1,11 @@
 import { Suspense } from 'react'
 import { StudioWorkspace } from '@/components/studio-workspace'
+import { getGrowthSnapshot } from '@/lib/growth-data'
 import { getStudioSnapshot } from '@/lib/studio-data'
 
 async function ProtectedStudio() {
-  const data = await getStudioSnapshot()
-  return <StudioWorkspace data={data} />
+  const [data, growthData] = await Promise.all([getStudioSnapshot(), getGrowthSnapshot()])
+  return <StudioWorkspace data={data} growthData={growthData} />
 }
 
 export default function Home() {

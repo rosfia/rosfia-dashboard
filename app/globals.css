@@ -651,6 +651,9 @@ h1, h2, h3, p { margin-top: 0; }
 .growth-status-sync-error { color: var(--destructive); }
 .growth-module-card h3 { margin: 12px 0 4px; font-size: 14px; font-weight: 650; }
 .growth-module-card > p { min-height: 39px; margin: 0; color: var(--muted-foreground); font-size: 13px; line-height: 1.5; }
+.growth-use-case { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+.growth-use-case strong { color: var(--foreground); font-size: 11px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
+.growth-use-case p { margin: 4px 0 0; color: var(--muted-foreground); font-size: 12px; line-height: 1.5; }
 .growth-verified-at, .growth-error-note { display: block; margin-top: 7px; color: var(--muted-foreground); font-size: 12px; }
 .growth-error-note { color: var(--destructive); }
 .growth-inline-form { display: flex; align-items: center; gap: 6px; margin-top: 13px; }

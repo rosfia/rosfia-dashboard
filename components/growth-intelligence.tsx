@@ -120,6 +120,7 @@ function IntegrationCard({ module, status, record, index }: { module: (typeof tr
   return <article className="growth-module-card">
     <div className="growth-module-top"><span className="growth-module-icon">{index % 3 === 0 ? <Radio size={16} /> : index % 3 === 1 ? <Link2 size={16} /> : <Activity size={16} />}</span><span className={statusClass(status)}>{statusLabel(status)}</span></div>
     <h3>{module.label}</h3><p>{module.detail}</p>
+    <div className="growth-use-case"><strong>Use case</strong><p>{module.useCase}</p></div>
     {record?.verifiedAt && <small className="growth-verified-at">Verified {record.verifiedAt.toLocaleDateString()}</small>}
     {record?.lastError && <small className="growth-error-note" role="status">Latest sync note: {record.lastError}</small>}
     <form action={formAction} className="growth-inline-form"><input type="hidden" name="integrationKey" value={module.key} /><label htmlFor={statusId}>Status</label><select id={statusId} name="status" defaultValue={status} disabled={pending}><option value="LIVE" disabled>LIVE · verified only</option>{EDITABLE_TRACKING_STATUSES.map((option) => <option key={option} value={option}>{statusLabel(option)}</option>)}</select><button type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save'}</button></form>

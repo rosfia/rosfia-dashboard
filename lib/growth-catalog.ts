@@ -19,18 +19,18 @@ export const EDITABLE_TRACKING_STATUSES: EditableTrackingStatus[] = [
 ]
 
 export const trackingModules = [
-  { key: 'ga4', label: 'Google Analytics 4', detail: 'Sessions, landing pages, and conversion reporting' },
-  { key: 'google_tag_manager', label: 'Google Tag Manager', detail: 'Tag deployment and consent-aware event routing' },
-  { key: 'meta_pixel', label: 'Meta Pixel', detail: 'Browser-side Meta event collection' },
-  { key: 'meta_conversions_api', label: 'Meta Conversions API', detail: 'Server-side Meta conversion delivery and deduplication' },
-  { key: 'google_ads', label: 'Google Ads', detail: 'Campaign identifiers and verified conversion imports' },
-  { key: 'linkedin_insight', label: 'LinkedIn Insight Tag', detail: 'Professional audience and conversion signals' },
-  { key: 'tiktok_pixel', label: 'TikTok Pixel', detail: 'Browser-side TikTok event collection' },
-  { key: 'utm_attribution', label: 'UTM attribution', detail: 'First- and last-touch campaign context' },
-  { key: 'crm_attribution', label: 'CRM attribution', detail: 'Lead source continuity through the sales pipeline' },
-  { key: 'call_whatsapp', label: 'Call & WhatsApp tracking', detail: 'Click-to-call and WhatsApp enquiry sources' },
-  { key: 'offline_conversions', label: 'Offline conversions', detail: 'Qualified, won, and paid outcomes linked to campaigns' },
-  { key: 'seo_maps', label: 'SEO & Google Maps', detail: 'Organic discovery and local profile measurement' },
+  { key: 'ga4', label: 'Google Analytics 4', detail: 'Sessions, landing pages, and conversion reporting', useCase: 'See which service and portfolio pages bring visitors who go on to submit an interior-design enquiry.' },
+  { key: 'google_tag_manager', label: 'Google Tag Manager', detail: 'Tag deployment and consent-aware event routing', useCase: 'Manage approved analytics and advertising tags in one place, and check they fire only on the right pages and consent states.' },
+  { key: 'meta_pixel', label: 'Meta Pixel', detail: 'Browser-side Meta event collection', useCase: 'Measure consented visits and enquiry actions from Facebook and Instagram campaigns to support campaign reporting.' },
+  { key: 'meta_conversions_api', label: 'Meta Conversions API', detail: 'Server-side Meta conversion delivery and deduplication', useCase: 'Send eligible server-confirmed enquiry or project outcomes to Meta, deduplicated against browser events.' },
+  { key: 'google_ads', label: 'Google Ads', detail: 'Campaign identifiers and verified conversion imports', useCase: 'Compare search-ad spend with qualified enquiries and won interior projects after conversion tracking is verified.' },
+  { key: 'linkedin_insight', label: 'LinkedIn Insight Tag', detail: 'Professional audience and conversion signals', useCase: 'Understand whether LinkedIn campaigns generate office, commercial, or corporate interior-design enquiries.' },
+  { key: 'tiktok_pixel', label: 'TikTok Pixel', detail: 'Browser-side TikTok event collection', useCase: 'Measure consented landing-page and enquiry activity from TikTok creative tests before deciding which concepts to scale.' },
+  { key: 'utm_attribution', label: 'UTM attribution', detail: 'First- and last-touch campaign context', useCase: 'Keep campaign, source, and medium attached when a prospect moves from an ad or social post into an enquiry.' },
+  { key: 'crm_attribution', label: 'CRM attribution', detail: 'Lead source continuity through the sales pipeline', useCase: 'Carry the original acquisition source from enquiry through consultation, quotation, project win, and collected payment.' },
+  { key: 'call_whatsapp', label: 'Call & WhatsApp tracking', detail: 'Click-to-call and WhatsApp enquiry sources', useCase: 'Count contact-button clicks by source without collecting call content or private WhatsApp messages.' },
+  { key: 'offline_conversions', label: 'Offline conversions', detail: 'Qualified, won, and paid outcomes linked to campaigns', useCase: 'Connect eligible qualified leads, won projects, and paid invoices back to marketing, using consent-safe identifiers.' },
+  { key: 'seo_maps', label: 'SEO & Google Maps', detail: 'Organic discovery and local profile measurement', useCase: 'Track local discovery for interior-design searches and see whether Google Maps visibility leads to calls or enquiries.' },
 ] as const
 
 export const trackingChecks = [

@@ -1,10 +1,14 @@
 import { Analytics } from '@vercel/analytics/next'
+import { Geist, Playfair_Display } from 'next/font/google'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
+const geist = Geist({ subsets: ['latin'], variable: '--font-geist' })
+const playfair = Playfair_Display({ subsets: ['latin'], variable: '--font-playfair' })
+
 export const metadata: Metadata = {
-  title: 'Rofsia Studio | Interior Design Owner Workspace',
-  description: 'An owner-ready studio dashboard for Rofsia Interiors: projects, clients, finances, and a more thoughtful design business.',
+  title: 'Rofsia Studio | Interior Design Workspace',
+  description: 'A connected studio workspace for Rofsia Interiors: enquiries, projects, clients, finances, marketing, and delivery.',
   generator: 'v0.app',
   icons: {
     icon: [
@@ -26,11 +30,8 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  colorScheme: 'light dark',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: 'white' },
-    { media: '(prefers-color-scheme: dark)', color: 'black' },
-  ],
+  colorScheme: 'light',
+  themeColor: '#f5f6f3',
 }
 
 export default function RootLayout({
@@ -39,8 +40,8 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className="bg-background">
-      <body className="antialiased">
+    <html lang="en" className={`${geist.variable} ${playfair.variable} bg-background`}>
+      <body className="antialiased font-sans">
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

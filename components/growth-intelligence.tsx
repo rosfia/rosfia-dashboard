@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState, useState, type ReactNode } from 'react'
-import { Activity, ArrowUpRight, Check, CircleAlert, CircleHelp, Database, Eye, Flag, Gauge, Lightbulb, Link2, MousePointerClick, Radio, ShieldCheck, Users, Workflow } from 'lucide-react'
+import { Activity, ArrowUpRight, CircleAlert, CircleHelp, Database, Eye, Flag, Gauge, Lightbulb, Link2, MousePointerClick, Plus, Radio, ShieldCheck, Users, Workflow, X } from 'lucide-react'
 import { addCompetitorObservation, addOwnerDecision, addRoadmapItem, addTrackingEvent, saveTrackingCheck, saveTrackingIntegration, type GrowthActionState } from '@/app/actions/growth'
 import { EDITABLE_TRACKING_STATUSES, TRACKING_EVENT_NAMES, trackingChecks, trackingModules, type TrackingStatus } from '@/lib/growth-catalog'
 import type { getGrowthSnapshot } from '@/lib/growth-data'
@@ -26,6 +26,7 @@ const tabs = [
 ] as const
 
 type GrowthTab = (typeof tabs)[number]['key']
+type GrowthCreateType = 'events' | 'roadmap' | 'decisions' | 'competitors'
 
 function statusLabel(status: TrackingStatus) {
   return status.toLowerCase().replaceAll('_', ' ')
@@ -41,11 +42,16 @@ function getStatus(records: { integrationKey?: string; checkKey?: string; status
 
 export function GrowthIntelligence({ data, studioData }: { data: GrowthSnapshot; studioData: StudioSnapshot }) {
   const [activeTab, setActiveTab] = useState('setup' as GrowthTab)
-  const [selectedDemoKey, setSelectedDemoKey] = useState<(typeof trackingModules)[number]['key']>(trackingModules[0].key)
-  const selectedDemoModule = trackingModules.find((module) => module.key === selectedDemoKey) ?? trackingModules[0]
+  const [createOpen, setCreateOpen] = useState<GrowthCreateType | null>(null)
   const liveCount = data.integrations.filter((item) => item.status === 'LIVE').length
   const manualCount = data.integrations.filter((item) => item.status === 'MANUAL').length
   const pendingChecks = trackingChecks.length - data.checks.filter((item) => ['MANUAL', 'LIVE'].includes(item.status)).length
+  const workspaceSignals = [
+    { label: 'Enquiries', value: studioData.records.leads.length.toLocaleString('en-BD'), context: 'Saved in your CRM' },
+    { label: 'Campaign records', value: studioData.records.campaigns.length.toLocaleString('en-BD'), context: 'Owner-entered workspace data' },
+    { label: 'Recorded events', value: data.events.length.toLocaleString('en-BD'), context: 'First-party event ledger' },
+    { label: 'Cash received', value: new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', maximumFractionDigits: 0 }).format(studioData.summary.cashReceived), context: 'Paid invoices in your workspace' },
+  ]
 
   return (
     <section className="growth-view">
@@ -76,20 +82,13 @@ export function GrowthIntelligence({ data, studioData }: { data: GrowthSnapshot;
       <div className="growth-panel" role="tabpanel" id={`growth-panel-${activeTab}`} aria-labelledby={`growth-tab-${activeTab}`}>
         {activeTab === 'setup' && <>
           <div className="growth-panel-heading"><div><span className="panel-kicker">12 TRACKING MODULES</span><h2>Connection inventory</h2><p>Statuses are owner-managed until a platform can be verified in this app.</p></div><span className="growth-honesty"><CircleHelp size={14} /> No credentials stored here</span></div>
-          <section className="growth-demo-preview" aria-labelledby="growth-demo-title">
-            <div className="growth-demo-heading">
-              <div><span className="growth-demo-tag"><Activity size={13} /> Illustrative demo only</span><h3 id="growth-demo-title">{selectedDemoModule.label} sample data</h3><p>{selectedDemoModule.explanation}</p></div>
-              <span className="growth-honesty"><CircleHelp size={14} /> Not platform data</span>
+          <section className="growth-workspace-signals" aria-labelledby="growth-workspace-title">
+            <div className="growth-workspace-heading">
+              <div><span className="growth-data-tag"><Activity size={13} /> Live workspace data</span><h3 id="growth-workspace-title">Actual Rofsia records</h3><p>These values come from your private Neon workspace, not external platform reports.</p></div>
+              <span className="growth-honesty"><Database size={14} /> Updated from your records</span>
             </div>
-            <div className="growth-demo-picker">
-              <label htmlFor="growth-demo-module">Choose a tool to preview its separate demo data
-                <select id="growth-demo-module" value={selectedDemoKey} onChange={(event) => setSelectedDemoKey(event.target.value as (typeof trackingModules)[number]['key'])}>
-                  {trackingModules.map((module) => <option key={module.key} value={module.key}>{module.label}</option>)}
-                </select>
-              </label>
-              <div className="growth-demo-metrics" aria-live="polite" aria-label={`${selectedDemoModule.label} illustrative demo metrics`}>
-                {selectedDemoModule.demoData.map((metric) => <div className="growth-demo-metric" key={metric.label}><span>{metric.label}</span><strong>{metric.value}</strong><p>{metric.context}</p></div>)}
-              </div>
+            <div className="growth-signal-grid" aria-label="Live workspace metrics">
+              {workspaceSignals.map((signal) => <div className="growth-signal-card" key={signal.label}><span>{signal.label}</span><strong>{signal.value}</strong><p>{signal.context}</p></div>)}
             </div>
           </section>
           <div className="growth-module-grid">
@@ -103,23 +102,19 @@ export function GrowthIntelligence({ data, studioData }: { data: GrowthSnapshot;
           </div>
         </>}
         {activeTab === 'events' && <>
-          <div className="growth-panel-heading"><div><span className="panel-kicker">FIRST-PARTY EVENT TAXONOMY</span><h2>Manual event ledger</h2><p>Record test or manually observed events. This does not send data to analytics or ad platforms.</p></div><span className="growth-honesty"><ShieldCheck size={14} /> No personal data fields</span></div>
-          <EventForm />
+          <div className="growth-panel-heading"><div><span className="panel-kicker">FIRST-PARTY EVENT TAXONOMY</span><h2>Manual event ledger</h2><p>Record test or manually observed events. This does not send data to analytics or ad platforms.</p></div><div className="growth-panel-actions"><span className="growth-honesty"><ShieldCheck size={14} /> No personal data fields</span><button className="studio-primary-button" type="button" onClick={() => setCreateOpen('events')}><Plus size={15} /> Add event</button></div></div>
           {data.events.length ? <div className="growth-event-list" aria-label="Recent event records">{data.events.map((event) => <article className="growth-event-row" key={event.id}><span className="growth-event-mark"><MousePointerClick size={16} /></span><div><strong>{event.eventName.replaceAll('_', ' ')}</strong><span>{[event.source, event.medium, event.campaign].filter(Boolean).join(' · ') || 'Source not set'}{event.landingPage ? ` · ${event.landingPage}` : ''}</span></div><time dateTime={event.occurredAt.toISOString()}>{event.occurredAt.toLocaleString()}</time></article>)}</div> : <div className="growth-empty"><Workflow size={19} /><strong>No events recorded</strong><span>Use a synthetic or manually observed event to confirm the event taxonomy.</span></div>}
         </>}
         {activeTab === 'roadmap' && <>
-          <div className="growth-panel-heading"><div><span className="panel-kicker">OWNER-DEFINED DELIVERY</span><h2>90-day growth roadmap</h2><p>Track initiatives in three phases. Items are manually entered and are not AI-generated recommendations.</p></div><span className="growth-honesty"><Flag size={14} /> {data.roadmapItems.length} items</span></div>
-          <RoadmapForm />
+          <div className="growth-panel-heading"><div><span className="panel-kicker">OWNER-DEFINED DELIVERY</span><h2>90-day growth roadmap</h2><p>Track initiatives in three phases. Items are manually entered and are not AI-generated recommendations.</p></div><div className="growth-panel-actions"><span className="growth-honesty"><Flag size={14} /> {data.roadmapItems.length} items</span><button className="studio-primary-button" type="button" onClick={() => setCreateOpen('roadmap')}><Plus size={15} /> Add initiative</button></div></div>
           {data.roadmapItems.length ? <div className="growth-record-grid">{data.roadmapItems.map((item) => <article className="growth-record-card" key={item.id}><div className="growth-record-top"><span>PHASE {item.phase}</span><span className="growth-status">{item.status.replaceAll('_', ' ')}</span></div><h3>{item.title}</h3><p>{item.description || 'No description added.'}</p><div className="growth-record-meta"><span>{item.owner || 'Owner not assigned'}</span><span>{item.dueDate || 'No due date'} · {item.priority} priority</span></div></article>)}</div> : <EmptyGrowth icon={<Flag size={18} />} title="No roadmap items yet" description="Add the first initiative and place it in a 30-day phase." />}
         </>}
         {activeTab === 'decisions' && <>
-          <div className="growth-panel-heading"><div><span className="panel-kicker">OWNER REVIEW QUEUE</span><h2>Decisions to make</h2><p>Capture decisions and their rationale. Evidence is labeled as manual unless you record otherwise later.</p></div><span className="growth-honesty"><Lightbulb size={14} /> {data.decisions.filter((item) => item.status === 'open' || item.status === 'in_progress').length} open</span></div>
-          <DecisionForm />
+          <div className="growth-panel-heading"><div><span className="panel-kicker">OWNER REVIEW QUEUE</span><h2>Decisions to make</h2><p>Capture decisions and their rationale. Evidence is labeled as manual unless you record otherwise later.</p></div><div className="growth-panel-actions"><span className="growth-honesty"><Lightbulb size={14} /> {data.decisions.filter((item) => item.status === 'open' || item.status === 'in_progress').length} open</span><button className="studio-primary-button" type="button" onClick={() => setCreateOpen('decisions')}><Plus size={15} /> Add decision</button></div></div>
           {data.decisions.length ? <div className="growth-record-grid">{data.decisions.map((item) => <article className="growth-record-card" key={item.id}><div className="growth-record-top"><span className="growth-status">{item.status.replaceAll('_', ' ')}</span><span>{item.urgency} priority</span></div><h3>{item.title}</h3><p>{item.rationale || 'No rationale recorded.'}</p><div className="growth-record-meta"><span>Evidence: {item.evidenceLabel}</span><span>{item.dueDate ? `Due ${item.dueDate}` : 'No due date'}</span></div></article>)}</div> : <EmptyGrowth icon={<Lightbulb size={18} />} title="No decisions recorded" description="Add an owner decision when a growth choice needs a clear rationale." />}
         </>}
         {activeTab === 'competitors' && <>
-          <div className="growth-panel-heading"><div><span className="panel-kicker">EVIDENCE-FIRST NOTES</span><h2>Competitor observations</h2><p>Record what you observed and where. No competitor data is scraped or invented here.</p></div><span className="growth-honesty"><Eye size={14} /> Owner-entered</span></div>
-          <CompetitorForm />
+          <div className="growth-panel-heading"><div><span className="panel-kicker">EVIDENCE-FIRST NOTES</span><h2>Competitor observations</h2><p>Record what you observed and where. No competitor data is scraped or invented here.</p></div><div className="growth-panel-actions"><span className="growth-honesty"><Eye size={14} /> Owner-entered</span><button className="studio-primary-button" type="button" onClick={() => setCreateOpen('competitors')}><Plus size={15} /> Add observation</button></div></div>
           {data.competitorObservations.length ? <div className="growth-record-grid">{data.competitorObservations.map((item) => <article className="growth-record-card" key={item.id}><div className="growth-record-top"><span>{item.evidenceType.replaceAll('_', ' ')}</span><span className="growth-status">{item.confidence}</span></div><h3>{item.competitorName}</h3><p>{item.observation}</p><div className="growth-record-meta"><span>{item.observedOn} · {item.evidenceType}</span>{item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noreferrer">Open source</a> : <span>No source link</span>}</div></article>)}</div> : <EmptyGrowth icon={<Eye size={18} />} title="No observations saved" description="Add a dated note and evidence label to begin your competitor intelligence log." />}
         </>}
         {activeTab === 'channels' && <ChannelKpis records={studioData.records} />}
@@ -127,7 +122,8 @@ export function GrowthIntelligence({ data, studioData }: { data: GrowthSnapshot;
         {activeTab === 'signals' && <GrowthSignals records={studioData.records} />}
       </div>
 
-      <div className="growth-guardrail"><CircleAlert size={16} /><p><strong>Data integrity rule:</strong> unconnected sources stay marked as not connected; estimates and demo records are never presented as platform-verified performance.</p><ArrowUpRight size={15} /></div>
+      <div className="growth-guardrail"><CircleAlert size={16} /><p><strong>Data integrity rule:</strong> unconnected sources stay marked as not connected; workspace records are never presented as platform-verified performance.</p><ArrowUpRight size={15} /></div>
+      {createOpen && <GrowthCreateModal key={createOpen} type={createOpen} onClose={() => setCreateOpen(null)} />}
     </section>
   )
 }
@@ -154,62 +150,86 @@ function CheckCard({ check, status, record, index }: { check: (typeof trackingCh
   return <article className="growth-check-row"><span className="growth-check-index">{String(index + 1).padStart(2, '0')}</span><div className="growth-check-copy"><div><h3>{check.label}</h3><span className={statusClass(status)}>{statusLabel(status)}</span></div><p>{check.detail}</p>{record?.checkedAt && <small>Last manual check {record.checkedAt.toLocaleString()}</small>}</div><form action={formAction} className="growth-check-form"><input type="hidden" name="checkKey" value={check.key} /><label className="sr-only" htmlFor={statusId}>Status for {check.label}</label><select id={statusId} name="status" defaultValue={status} disabled={pending}><option value="LIVE" disabled>LIVE · verified only</option>{EDITABLE_TRACKING_STATUSES.map((option) => <option key={option} value={option}>{statusLabel(option)}</option>)}</select><label className="sr-only" htmlFor={noteId}>Evidence note for {check.label}</label><input id={noteId} name="note" defaultValue={record?.note ?? ''} maxLength={800} placeholder="Evidence note (required for manual)" disabled={pending} /><button type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save check'}</button>{state?.error && <small className="growth-form-error" role="alert">{state.error}</small>}{state?.ok && <small className="growth-form-success" role="status">{state.message}</small>}</form></article>
 }
 
-function EventForm() {
+function GrowthCreateModal({ type, onClose }: { type: GrowthCreateType; onClose: () => void }) {
+  const titles: Record<GrowthCreateType, string> = {
+    events: 'Add event record',
+    roadmap: 'Add roadmap initiative',
+    decisions: 'Add owner decision',
+    competitors: 'Add observation',
+  }
+  const title = titles[type]
+  return <div className="studio-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+    <section className="studio-modal" role="dialog" aria-modal="true" aria-labelledby={`growth-create-title-${type}`}>
+      <div className="modal-heading"><div><span className="studio-eyebrow"><span /> GROWTH RECORD</span><h2 id={`growth-create-title-${type}`}>{title}</h2></div><button type="button" className="panel-icon-button" aria-label="Close form" onClick={onClose}><X size={17} /></button></div>
+      <p className="modal-description">This record is saved to your private Rofsia workspace.</p>
+      {type === 'events' && <EventForm onClose={onClose} />}
+      {type === 'roadmap' && <RoadmapForm onClose={onClose} />}
+      {type === 'decisions' && <DecisionForm onClose={onClose} />}
+      {type === 'competitors' && <CompetitorForm onClose={onClose} />}
+    </section>
+  </div>
+}
+
+function GrowthFormActions({ onClose, pending }: { onClose: () => void; pending: boolean }) {
+  return <div className="modal-actions"><button type="button" className="studio-secondary-button" onClick={onClose}>Close</button><button className="studio-primary-button" type="submit" disabled={pending}>{pending ? 'Saving…' : <><Plus size={15} /> Save record</>}</button></div>
+}
+
+function EventForm({ onClose }: { onClose: () => void }) {
   const [state, formAction, pending] = useActionState(addTrackingEvent, null)
-  return <form action={formAction} className="growth-event-form" onSubmit={(event) => {
+  return <form action={formAction} className="studio-record-form" onSubmit={(event) => {
     const id = event.currentTarget.elements.namedItem('eventId')
     if (id instanceof HTMLInputElement) id.value = crypto.randomUUID()
   }}>
     <input type="hidden" name="eventId" defaultValue="" />
-    <label><span>Event name</span><select name="eventName" defaultValue="lead_submit">{TRACKING_EVENT_NAMES.map((name) => <option key={name} value={name}>{name.replaceAll('_', ' ')}</option>)}</select></label>
-    <label><span>Source</span><input name="source" maxLength={80} placeholder="e.g. instagram" /></label>
-    <label><span>Medium</span><input name="medium" maxLength={80} placeholder="e.g. paid social" /></label>
-    <label><span>Campaign</span><input name="campaign" maxLength={120} placeholder="Campaign label" /></label>
-    <label><span>Landing path</span><input name="landingPage" maxLength={500} placeholder="/interior-design" /></label>
-    {state?.error && <p className="growth-form-error" role="alert">{state.error}</p>}{state?.ok && <p className="growth-form-success" role="status">{state.message}</p>}
-    <button type="submit" disabled={pending}>{pending ? 'Recording…' : <><Check size={15} /> Record event</>}</button>
+    <label className="studio-form-field"><span>Event name <b>*</b></span><select name="eventName" defaultValue="lead_submit">{TRACKING_EVENT_NAMES.map((name) => <option key={name} value={name}>{name.replaceAll('_', ' ')}</option>)}</select></label>
+    <label className="studio-form-field"><span>Source</span><input name="source" maxLength={80} placeholder="e.g. instagram" /></label>
+    <label className="studio-form-field"><span>Medium</span><input name="medium" maxLength={80} placeholder="e.g. paid social" /></label>
+    <label className="studio-form-field"><span>Campaign</span><input name="campaign" maxLength={120} placeholder="Campaign label" /></label>
+    <label className="studio-form-field"><span>Landing path</span><input name="landingPage" maxLength={500} placeholder="/interior-design" /></label>
+    {state?.error && <p className="form-error" role="alert">{state.error}</p>}{state?.ok && <p className="form-success" role="status">{state.message}</p>}
+    <GrowthFormActions onClose={onClose} pending={pending} />
   </form>
 }
 
-function RoadmapForm() {
+function RoadmapForm({ onClose }: { onClose: () => void }) {
   const [state, formAction, pending] = useActionState(addRoadmapItem, null)
-  return <form action={formAction} className="growth-event-form">
-    <label><span>Initiative</span><input name="title" required maxLength={160} placeholder="Improve enquiry follow-up" /></label>
-    <label><span>Phase</span><select name="phase" defaultValue="1"><option value="1">Days 1–30 · Foundation</option><option value="2">Days 31–60 · Improve</option><option value="3">Days 61–90 · Scale</option></select></label>
-    <label><span>Status</span><select name="status" defaultValue="planned"><option value="planned">Planned</option><option value="active">Active</option><option value="blocked">Blocked</option><option value="complete">Complete</option></select></label>
-    <label><span>Priority</span><select name="priority" defaultValue="normal"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select></label>
-    <label><span>Owner</span><input name="owner" maxLength={120} placeholder="Name or role" /></label>
-    <label><span>Target date</span><input name="dueDate" type="date" /></label>
-    <label className="growth-form-wide"><span>Description</span><input name="description" maxLength={1200} placeholder="Outcome or next milestone" /></label>
-    {state?.error && <p className="growth-form-error" role="alert">{state.error}</p>}{state?.ok && <p className="growth-form-success" role="status">{state.message}</p>}
-    <button type="submit" disabled={pending}>{pending ? 'Adding…' : <><Check size={15} /> Add initiative</>}</button>
+  return <form action={formAction} className="studio-record-form">
+    <label className="studio-form-field"><span>Initiative <b>*</b></span><input name="title" required maxLength={160} placeholder="Improve enquiry follow-up" /></label>
+    <label className="studio-form-field"><span>Phase</span><select name="phase" defaultValue="1"><option value="1">Days 1–30 · Foundation</option><option value="2">Days 31–60 · Improve</option><option value="3">Days 61–90 · Scale</option></select></label>
+    <label className="studio-form-field"><span>Status</span><select name="status" defaultValue="planned"><option value="planned">Planned</option><option value="active">Active</option><option value="blocked">Blocked</option><option value="complete">Complete</option></select></label>
+    <label className="studio-form-field"><span>Priority</span><select name="priority" defaultValue="normal"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select></label>
+    <label className="studio-form-field"><span>Owner</span><input name="owner" maxLength={120} placeholder="Name or role" /></label>
+    <label className="studio-form-field"><span>Target date</span><input name="dueDate" type="date" /></label>
+    <label className="studio-form-field is-wide"><span>Description</span><input name="description" maxLength={1200} placeholder="Outcome or next milestone" /></label>
+    {state?.error && <p className="form-error" role="alert">{state.error}</p>}{state?.ok && <p className="form-success" role="status">{state.message}</p>}
+    <GrowthFormActions onClose={onClose} pending={pending} />
   </form>
 }
 
-function DecisionForm() {
+function DecisionForm({ onClose }: { onClose: () => void }) {
   const [state, formAction, pending] = useActionState(addOwnerDecision, null)
-  return <form action={formAction} className="growth-event-form">
-    <label className="growth-form-wide"><span>Decision to make</span><input name="title" required maxLength={180} placeholder="Which channel should receive the next test budget?" /></label>
-    <label><span>Urgency</span><select name="urgency" defaultValue="normal"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select></label>
-    <label><span>Status</span><select name="status" defaultValue="open"><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option></select></label>
-    <label><span>Target date</span><input name="dueDate" type="date" /></label>
-    <label className="growth-form-wide"><span>Rationale or evidence</span><input name="rationale" maxLength={1200} placeholder="MANUAL evidence note; avoid unsupported performance claims" /></label>
-    {state?.error && <p className="growth-form-error" role="alert">{state.error}</p>}{state?.ok && <p className="growth-form-success" role="status">{state.message}</p>}
-    <button type="submit" disabled={pending}>{pending ? 'Adding…' : <><Check size={15} /> Add decision</>}</button>
+  return <form action={formAction} className="studio-record-form">
+    <label className="studio-form-field is-wide"><span>Decision to make <b>*</b></span><input name="title" required maxLength={180} placeholder="Which channel should receive the next test budget?" /></label>
+    <label className="studio-form-field"><span>Urgency</span><select name="urgency" defaultValue="normal"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select></label>
+    <label className="studio-form-field"><span>Status</span><select name="status" defaultValue="open"><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option></select></label>
+    <label className="studio-form-field"><span>Target date</span><input name="dueDate" type="date" /></label>
+    <label className="studio-form-field is-wide"><span>Rationale or evidence</span><textarea name="rationale" maxLength={1200} placeholder="MANUAL evidence note; avoid unsupported performance claims" rows={3} /></label>
+    {state?.error && <p className="form-error" role="alert">{state.error}</p>}{state?.ok && <p className="form-success" role="status">{state.message}</p>}
+    <GrowthFormActions onClose={onClose} pending={pending} />
   </form>
 }
 
-function CompetitorForm() {
+function CompetitorForm({ onClose }: { onClose: () => void }) {
   const [state, formAction, pending] = useActionState(addCompetitorObservation, null)
-  return <form action={formAction} className="growth-event-form">
-    <label><span>Studio or competitor</span><input name="competitorName" required maxLength={160} placeholder="Business name" /></label>
-    <label><span>Observed on</span><input name="observedOn" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} /></label>
-    <label><span>Evidence type</span><select name="evidenceType" defaultValue="owner_observed"><option value="owner_observed">Owner observed</option><option value="public_source">Public source</option><option value="estimate">Estimate</option></select></label>
-    <label><span>Confidence</span><select name="confidence" defaultValue="unverified"><option value="unverified">Unverified</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
-    <label className="growth-form-wide"><span>Observation</span><input name="observation" required maxLength={1600} placeholder="Describe the specific public or owner-observed detail" /></label>
-    <label className="growth-form-wide"><span>Source URL (optional)</span><input name="sourceUrl" type="url" maxLength={500} placeholder="https://…" /></label>
-    {state?.error && <p className="growth-form-error" role="alert">{state.error}</p>}{state?.ok && <p className="growth-form-success" role="status">{state.message}</p>}
-    <button type="submit" disabled={pending}>{pending ? 'Saving…' : <><Check size={15} /> Save observation</>}</button>
+  return <form action={formAction} className="studio-record-form">
+    <label className="studio-form-field"><span>Studio or competitor <b>*</b></span><input name="competitorName" required maxLength={160} placeholder="Business name" /></label>
+    <label className="studio-form-field"><span>Observed on <b>*</b></span><input name="observedOn" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} /></label>
+    <label className="studio-form-field"><span>Evidence type</span><select name="evidenceType" defaultValue="owner_observed"><option value="owner_observed">Owner observed</option><option value="public_source">Public source</option><option value="estimate">Estimate</option></select></label>
+    <label className="studio-form-field"><span>Confidence</span><select name="confidence" defaultValue="unverified"><option value="unverified">Unverified</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+    <label className="studio-form-field is-wide"><span>Observation <b>*</b></span><textarea name="observation" required maxLength={1600} placeholder="Describe the specific public or owner-observed detail" rows={3} /></label>
+    <label className="studio-form-field is-wide"><span>Source URL (optional)</span><input name="sourceUrl" type="url" maxLength={500} placeholder="https://…" /></label>
+    {state?.error && <p className="form-error" role="alert">{state.error}</p>}{state?.ok && <p className="form-success" role="status">{state.message}</p>}
+    <GrowthFormActions onClose={onClose} pending={pending} />
   </form>
 }
 

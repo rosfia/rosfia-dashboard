@@ -41,6 +41,8 @@ function getStatus(records: { integrationKey?: string; checkKey?: string; status
 
 export function GrowthIntelligence({ data, studioData }: { data: GrowthSnapshot; studioData: StudioSnapshot }) {
   const [activeTab, setActiveTab] = useState('setup' as GrowthTab)
+  const [selectedDemoKey, setSelectedDemoKey] = useState<(typeof trackingModules)[number]['key']>(trackingModules[0].key)
+  const selectedDemoModule = trackingModules.find((module) => module.key === selectedDemoKey) ?? trackingModules[0]
   const liveCount = data.integrations.filter((item) => item.status === 'LIVE').length
   const manualCount = data.integrations.filter((item) => item.status === 'MANUAL').length
   const pendingChecks = trackingChecks.length - data.checks.filter((item) => ['MANUAL', 'LIVE'].includes(item.status)).length
@@ -74,6 +76,22 @@ export function GrowthIntelligence({ data, studioData }: { data: GrowthSnapshot;
       <div className="growth-panel" role="tabpanel" id={`growth-panel-${activeTab}`} aria-labelledby={`growth-tab-${activeTab}`}>
         {activeTab === 'setup' && <>
           <div className="growth-panel-heading"><div><span className="panel-kicker">12 TRACKING MODULES</span><h2>Connection inventory</h2><p>Statuses are owner-managed until a platform can be verified in this app.</p></div><span className="growth-honesty"><CircleHelp size={14} /> No credentials stored here</span></div>
+          <section className="growth-demo-preview" aria-labelledby="growth-demo-title">
+            <div className="growth-demo-heading">
+              <div><span className="growth-demo-tag"><Activity size={13} /> Illustrative demo only</span><h3 id="growth-demo-title">{selectedDemoModule.label} sample data</h3><p>{selectedDemoModule.explanation}</p></div>
+              <span className="growth-honesty"><CircleHelp size={14} /> Not platform data</span>
+            </div>
+            <div className="growth-demo-picker">
+              <label htmlFor="growth-demo-module">Choose a tool to preview its separate demo data
+                <select id="growth-demo-module" value={selectedDemoKey} onChange={(event) => setSelectedDemoKey(event.target.value as (typeof trackingModules)[number]['key'])}>
+                  {trackingModules.map((module) => <option key={module.key} value={module.key}>{module.label}</option>)}
+                </select>
+              </label>
+              <div className="growth-demo-metrics" aria-live="polite" aria-label={`${selectedDemoModule.label} illustrative demo metrics`}>
+                {selectedDemoModule.demoData.map((metric) => <div className="growth-demo-metric" key={metric.label}><span>{metric.label}</span><strong>{metric.value}</strong><p>{metric.context}</p></div>)}
+              </div>
+            </div>
+          </section>
           <div className="growth-module-grid">
             {trackingModules.map((module, index) => <IntegrationCard key={module.key} module={module} status={getStatus(data.integrations, module.key, 'integrationKey')} record={data.integrations.find((item) => item.integrationKey === module.key)} index={index} />)}
           </div>
@@ -121,6 +139,7 @@ function IntegrationCard({ module, status, record, index }: { module: (typeof tr
     <div className="growth-module-top"><span className="growth-module-icon">{index % 3 === 0 ? <Radio size={16} /> : index % 3 === 1 ? <Link2 size={16} /> : <Activity size={16} />}</span><span className={statusClass(status)}>{statusLabel(status)}</span></div>
     <h3>{module.label}</h3><p>{module.detail}</p>
     <div className="growth-use-case"><strong>Use case</strong><p>{module.useCase}</p></div>
+    <div className="growth-explanation"><strong>How it helps</strong><p>{module.explanation}</p></div>
     {record?.verifiedAt && <small className="growth-verified-at">Verified {record.verifiedAt.toLocaleDateString()}</small>}
     {record?.lastError && <small className="growth-error-note" role="status">Latest sync note: {record.lastError}</small>}
     <form action={formAction} className="growth-inline-form"><input type="hidden" name="integrationKey" value={module.key} /><label htmlFor={statusId}>Status</label><select id={statusId} name="status" defaultValue={status} disabled={pending}><option value="LIVE" disabled>LIVE · verified only</option>{EDITABLE_TRACKING_STATUSES.map((option) => <option key={option} value={option}>{statusLabel(option)}</option>)}</select><button type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save'}</button></form>

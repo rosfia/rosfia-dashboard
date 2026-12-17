@@ -40,9 +40,9 @@ export function RosfiaDashboard() {
   const [projectName, setProjectName] = useState("")
   const [notice, setNotice] = useState("")
   const [projects, setProjects] = useState([
-    { name: "Gulshan residence", type: "FULL HOME · 2,450 SQ FT", stage: "On site", tone: "green", progress: 72, due: "28 Jun", image: "/rofsia-living-room.png" },
-    { name: "The Cedar House", type: "LIVING + DINING · 1,800 SQ FT", stage: "Design review", tone: "sand", progress: 48, due: "04 Jul", image: "" },
-    { name: "Banani apartment", type: "KITCHEN · 640 SQ FT", stage: "Procurement", tone: "blue", progress: 86, due: "12 Jul", image: "" },
+    { name: "Gulshan residence", type: "FULL HOME · 2,450 SQ FT", stage: "On site", tone: "green", progress: 72, due: "18 Dec", image: "/rofsia-living-room.png" },
+    { name: "The Cedar House", type: "LIVING + DINING · 1,800 SQ FT", stage: "Design review", tone: "sand", progress: 48, due: "22 Dec", image: "" },
+    { name: "Banani apartment", type: "KITCHEN · 640 SQ FT", stage: "Procurement", tone: "blue", progress: 86, due: "29 Dec", image: "" },
   ])
   const filteredProjects = useMemo(() => projects.filter((project) => `${project.name} ${project.type} ${project.stage}`.toLowerCase().includes(query.toLowerCase())), [projects, query])
 
@@ -76,7 +76,7 @@ export function RosfiaDashboard() {
         </header>
 
         {active === "Overview" ? (
-          <OverviewPanel onNewProject={() => setShowNewProject(true)} projects={filteredProjects} query={query} />
+          <OverviewPanel onNewProject={() => setShowNewProject(true)} projects={filteredProjects} query={query} totalProjects={projects.length} />
         ) : (
           <section className="module-panel">
             <div className="eyebrow"><span className="eyebrow-dot" /> STUDIO OPERATIONS</div>

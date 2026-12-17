@@ -1,22 +1,22 @@
 'use client'
 
 import { useActionState, useState, type ReactNode } from 'react'
-import { Activity, ArrowUpRight, CircleAlert, CircleHelp, Database, Eye, Flag, Gauge, Lightbulb, Link2, MousePointerClick, Plus, Radio, ShieldCheck, Users, Workflow, X } from 'lucide-react'
-import { addCompetitorObservation, addOwnerDecision, addRoadmapItem, addTrackingEvent, saveTrackingCheck, saveTrackingIntegration, type GrowthActionState } from '@/app/actions/growth'
-import { EDITABLE_TRACKING_STATUSES, TRACKING_EVENT_NAMES, trackingChecks, trackingModules, type TrackingStatus } from '@/lib/growth-catalog'
+import { Activity, ArrowUpRight, CircleAlert, CircleHelp, ClipboardList, Database, Eye, Flag, Gauge, Lightbulb, Link2, MousePointerClick, Plus, Radio, ShieldCheck, Users, Workflow, X } from 'lucide-react'
+import { addCompetitorObservation, addOwnerDecision, addRoadmapItem, addTrackingEvent, saveTrackingIntegration, type GrowthActionState } from '@/app/actions/growth'
+import { EDITABLE_TRACKING_STATUSES, TRACKING_EVENT_NAMES, trackingModules, type TrackingStatus } from '@/lib/growth-catalog'
 import type { getGrowthSnapshot } from '@/lib/growth-data'
 import type { getStudioSnapshot } from '@/lib/studio-data'
 import { ChannelKpis, CompetitorBenchmarkLibrary, GrowthSignals, SectorIntelligence, InteriorGrowthReport } from '@/components/growth-analytics'
 import { NinetyDayRoadmap, OwnerDecisionPlaybook } from '@/components/growth-playbooks'
+import { StudioWorkflowHub } from '@/components/studio-workflow-hub'
 
 type GrowthSnapshot = Awaited<ReturnType<typeof getGrowthSnapshot>>
 type StudioSnapshot = Awaited<ReturnType<typeof getStudioSnapshot>>
 type IntegrationRecord = GrowthSnapshot['integrations'][number]
-type CheckRecord = GrowthSnapshot['checks'][number]
 
 const tabs = [
   { key: 'setup', label: 'Tracking setup', icon: Radio },
-  { key: 'qa', label: 'QA checklist', icon: ShieldCheck },
+  { key: 'workflows', label: 'Studio workflows', icon: ClipboardList },
   { key: 'events', label: 'Event ledger', icon: Activity },
   { key: 'roadmap', label: '90-day roadmap', icon: Flag },
   { key: 'decisions', label: 'Owner decisions', icon: Lightbulb },
@@ -42,12 +42,12 @@ function getStatus(records: { integrationKey?: string; checkKey?: string; status
   return (records.find((record) => record[type] === key)?.status as TrackingStatus | undefined) ?? (type === 'integrationKey' ? 'NOT CONNECTED' : 'PENDING VALIDATION')
 }
 
-export function GrowthIntelligence({ data, studioData }: { data: GrowthSnapshot; studioData: StudioSnapshot }) {
+export function GrowthIntelligence({ data, studioData, onNavigate }: { data: GrowthSnapshot; studioData: StudioSnapshot; onNavigate: (section: 'leads' | 'projects' | 'quotes' | 'tasks' | 'vendors' | 'invoices' | 'feedback' | 'channelPosts') => void }) {
   const [activeTab, setActiveTab] = useState('setup' as GrowthTab)
   const [createOpen, setCreateOpen] = useState<GrowthCreateType | null>(null)
   const liveCount = data.integrations.filter((item) => item.status === 'LIVE').length
   const manualCount = data.integrations.filter((item) => item.status === 'MANUAL').length
-  const pendingChecks = trackingChecks.length - data.checks.filter((item) => ['MANUAL', 'LIVE'].includes(item.status)).length
+  const openStudioTasks = studioData.records.tasks.filter((task) => task.status !== 'done').length
   const workspaceSignals = [
     { label: 'Enquiries', value: studioData.records.leads.length.toLocaleString('en-BD'), context: 'Saved in your CRM' },
     { label: 'Campaign records', value: studioData.records.campaigns.length.toLocaleString('en-BD'), context: 'Owner-entered workspace data' },
@@ -69,7 +69,7 @@ export function GrowthIntelligence({ data, studioData }: { data: GrowthSnapshot;
       <div className="growth-summary" aria-label="Tracking overview">
         <div><span>Verified connections</span><strong>{liveCount} <small>/ {trackingModules.length}</small></strong><p>Only verified platform connections count as live.</p></div>
         <div><span>Manual tracking</span><strong>{manualCount}</strong><p>Owner-entered status, not platform sync.</p></div>
-        <div><span>QA checks to review</span><strong>{pendingChecks}</strong><p>Checks without a manual validation note.</p></div>
+        <div><span>Open studio tasks</span><strong>{openStudioTasks}</strong><p>Real project and client follow-ups still in progress.</p></div>
         <div><span>Recent event records</span><strong>{data.events.length}</strong><p>{data.events.length === 100 ? 'Latest 100 events shown.' : 'No external events are implied.'}</p></div>
       </div>
 
@@ -97,12 +97,7 @@ export function GrowthIntelligence({ data, studioData }: { data: GrowthSnapshot;
             {trackingModules.map((module, index) => <IntegrationCard key={module.key} module={module} status={getStatus(data.integrations, module.key, 'integrationKey')} record={data.integrations.find((item) => item.integrationKey === module.key)} index={index} />)}
           </div>
         </>}
-        {activeTab === 'qa' && <>
-          <div className="growth-panel-heading"><div><span className="panel-kicker">IMPLEMENTATION HEALTH</span><h2>Tracking QA checklist</h2><p>Record a check only after inspecting the relevant live setup. Manual validation requires a short evidence note.</p></div><span className="growth-honesty"><Gauge size={14} /> {pendingChecks} awaiting review</span></div>
-          <div className="growth-check-list">
-            {trackingChecks.map((check, index) => <CheckCard key={check.key} check={check} status={getStatus(data.checks, check.key, 'checkKey')} record={data.checks.find((item) => item.checkKey === check.key)} index={index} />)}
-          </div>
-        </>}
+        {activeTab === 'workflows' && <StudioWorkflowHub records={studioData.records} onNavigate={onNavigate} />}
         {activeTab === 'events' && <>
           <div className="growth-panel-heading"><div><span className="panel-kicker">FIRST-PARTY EVENT TAXONOMY</span><h2>Manual event ledger</h2><p>Record test or manually observed events. This does not send data to analytics or ad platforms.</p></div><div className="growth-panel-actions"><span className="growth-honesty"><ShieldCheck size={14} /> No personal data fields</span><button className="studio-primary-button" type="button" onClick={() => setCreateOpen('events')}><Plus size={15} /> Add event</button></div></div>
           {data.events.length ? <div className="growth-event-list" aria-label="Recent event records">{data.events.map((event) => <article className="growth-event-row" key={event.id}><span className="growth-event-mark"><MousePointerClick size={16} /></span><div><strong>{event.eventName.replaceAll('_', ' ')}</strong><span>{[event.source, event.medium, event.campaign].filter(Boolean).join(' · ') || 'Source not set'}{event.landingPage ? ` · ${event.landingPage}` : ''}</span></div><time dateTime={event.occurredAt.toISOString()}>{event.occurredAt.toLocaleString()}</time></article>)}</div> : <div className="growth-empty"><Workflow size={19} /><strong>No events recorded</strong><span>Use a synthetic or manually observed event to confirm the event taxonomy.</span></div>}
@@ -153,13 +148,6 @@ function IntegrationCard({ module, status, record, index }: { module: (typeof tr
     <form action={formAction} className="growth-inline-form"><input type="hidden" name="integrationKey" value={module.key} /><label htmlFor={statusId}>Status</label><select id={statusId} name="status" defaultValue={status} disabled={pending}><option value="LIVE" disabled>LIVE · verified only</option>{EDITABLE_TRACKING_STATUSES.map((option) => <option key={option} value={option}>{statusLabel(option)}</option>)}</select><button type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save'}</button></form>
     {state?.error && <p className="growth-form-error" role="alert">{state.error}</p>}{state?.ok && <p className="growth-form-success" role="status">{state.message}</p>}
   </article>
-}
-
-function CheckCard({ check, status, record, index }: { check: (typeof trackingChecks)[number]; status: TrackingStatus; record?: CheckRecord; index: number }) {
-  const [state, formAction, pending] = useActionState(saveTrackingCheck, null)
-  const statusId = `check-status-${check.key}`
-  const noteId = `check-note-${check.key}`
-  return <article className="growth-check-row"><span className="growth-check-index">{String(index + 1).padStart(2, '0')}</span><div className="growth-check-copy"><div><h3>{check.label}</h3><span className={statusClass(status)}>{statusLabel(status)}</span></div><p>{check.detail}</p>{record?.checkedAt && <small>Last manual check {record.checkedAt.toLocaleString()}</small>}</div><form action={formAction} className="growth-check-form"><input type="hidden" name="checkKey" value={check.key} /><label className="sr-only" htmlFor={statusId}>Status for {check.label}</label><select id={statusId} name="status" defaultValue={status} disabled={pending}><option value="LIVE" disabled>LIVE · verified only</option>{EDITABLE_TRACKING_STATUSES.map((option) => <option key={option} value={option}>{statusLabel(option)}</option>)}</select><label className="sr-only" htmlFor={noteId}>Evidence note for {check.label}</label><input id={noteId} name="note" defaultValue={record?.note ?? ''} maxLength={800} placeholder="Evidence note (required for manual)" disabled={pending} /><button type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save check'}</button>{state?.error && <small className="growth-form-error" role="alert">{state.error}</small>}{state?.ok && <small className="growth-form-success" role="status">{state.message}</small>}</form></article>
 }
 
 function GrowthCreateModal({ type, onClose }: { type: GrowthCreateType; onClose: () => void }) {

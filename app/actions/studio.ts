@@ -1,13 +1,105 @@
 'use server'
 
-import { and, eq } from 'drizzle-orm'
+import { and, eq, like, sql } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { auth } from '@/lib/auth/server'
 import { db } from '@/lib/db'
-import { activities, campaigns, channelPosts, clientFeedback, clients, expenses, invoices, leads, payments, projects, quotes, tasks, vendors } from '@/lib/db/schema'
+import { activities, campaigns, channelPosts, clientFeedback, clients, expenses, growthCompetitorObservations, growthOwnerDecisions, growthRoadmapItems, growthTrackingEvents, invoices, leads, payments, projects, quotes, tasks, vendors } from '@/lib/db/schema'
 
 export type StudioActionState = { ok?: boolean; message?: string; error?: string } | null
 export type StudioResource = 'leads' | 'clients' | 'projects' | 'quotes' | 'invoices' | 'expenses' | 'campaigns' | 'tasks' | 'vendors' | 'channelPosts' | 'feedback'
+
+const DEMO_SEED_MARKER = '[ROFSIA_DEMO_SEED_V1]'
+
+export async function seedStudioDemoRecords(_previous: StudioActionState, _formData: FormData): Promise<StudioActionState> {
+  try {
+    const userId = await requireUserId()
+    const now = new Date()
+    const date = (offset: number) => new Date(now.getTime() + offset * 86_400_000).toISOString().slice(0, 10)
+
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${userId}), hashtext('rofsia-demo-seed-v1'))`)
+      const [existingDemo] = await tx.select({ id: leads.id }).from(leads).where(and(eq(leads.userId, userId), like(leads.notes, `%${DEMO_SEED_MARKER}%`))).limit(1)
+      if (existingDemo) throw new Error('Demo records are already in this workspace.')
+
+      const demoClients = await tx.insert(clients).values([
+        { userId, name: 'DEMO · Aisha Rahman', email: 'aisha.demo@example.com', phone: '+880 1700-000101', company: 'Sample residence client', notes: `${DEMO_SEED_MARKER} Sample client profile.` },
+        { userId, name: 'DEMO · Tanvir Ahmed', email: 'tanvir.demo@example.com', phone: '+880 1700-000202', company: 'Sample apartment client', notes: `${DEMO_SEED_MARKER} Sample client profile.` },
+      ]).returning({ id: clients.id })
+      const demoProjects = await tx.insert(projects).values([
+        { userId, clientId: demoClients[0].id, name: 'DEMO · Dhanmondi family home', propertyType: 'Apartment', neighborhood: 'Dhanmondi', status: 'active', stage: 'design_development', budget: '1250000', designFee: '125000', progress: 42, startDate: date(-14), dueDate: date(45), notes: `${DEMO_SEED_MARKER} Sample project; no real client commitment.` },
+        { userId, clientId: demoClients[1].id, name: 'DEMO · Gulshan living space', propertyType: 'Residence', neighborhood: 'Gulshan', status: 'active', stage: 'briefing', budget: '890000', designFee: '89000', progress: 18, startDate: date(-5), dueDate: date(60), notes: `${DEMO_SEED_MARKER} Sample project; no real client commitment.` },
+      ]).returning({ id: projects.id })
+      const demoCampaigns = await tx.insert(campaigns).values([
+        { userId, name: 'DEMO · Dhaka home refresh', channel: 'Instagram', objective: 'Example portfolio enquiries', status: 'active', budget: '12000', spend: '4500', startsAt: date(-10), endsAt: date(20) },
+        { userId, name: 'DEMO · Room planning guide', channel: 'Facebook', objective: 'Example consultation interest', status: 'draft', budget: '8000', spend: '0', startsAt: date(2), endsAt: date(32) },
+      ]).returning({ id: campaigns.id })
+      const demoVendors = await tx.insert(vendors).values([
+        { userId, name: 'DEMO · Dhaka Lighting House', category: 'Lighting', contactName: 'Sample contact', phone: '+880 1700-000303', notes: `${DEMO_SEED_MARKER} Sample supplier; not a verified vendor.` },
+        { userId, name: 'DEMO · Artisan Woodworks', category: 'Carpentry', contactName: 'Sample contact', phone: '+880 1700-000404', notes: `${DEMO_SEED_MARKER} Sample supplier; not a verified vendor.` },
+      ]).returning({ id: vendors.id })
+      const demoInvoices = await tx.insert(invoices).values([
+        { userId, projectId: demoProjects[0].id, clientId: demoClients[0].id, invoiceNumber: 'DEMO-INV-001', status: 'partial', amount: '125000', paidAmount: '25000', issuedAt: date(-7), dueAt: date(14), notes: `${DEMO_SEED_MARKER} Illustrative invoice only; not payable.` },
+        { userId, projectId: demoProjects[1].id, clientId: demoClients[1].id, invoiceNumber: 'DEMO-INV-002', status: 'partial', amount: '89000', paidAmount: '18000', issuedAt: date(-3), dueAt: date(18), notes: `${DEMO_SEED_MARKER} Illustrative invoice only; not payable.` },
+      ]).returning({ id: invoices.id })
+
+      await tx.insert(leads).values([
+        { userId, name: 'DEMO · Nusrat Jahan', email: 'nusrat.demo@example.com', phone: '+880 1700-000505', source: 'Instagram', medium: 'organic social', campaign: 'DEMO · Dhaka home refresh', projectType: 'Full-home interior', status: 'qualified', estimatedValue: '1450000', notes: `${DEMO_SEED_MARKER} Example enquiry; not a real prospect.` },
+        { userId, name: 'DEMO · Farhan Chowdhury', email: 'farhan.demo@example.com', phone: '+880 1700-000606', source: 'Referral', medium: 'word of mouth', campaign: 'DEMO · Room planning guide', projectType: 'Living room design', status: 'contacted', estimatedValue: '620000', notes: `${DEMO_SEED_MARKER} Example enquiry; not a real prospect.` },
+      ])
+      await tx.insert(quotes).values([
+        { userId, projectId: demoProjects[0].id, clientId: demoClients[0].id, quoteNumber: 'DEMO-Q-001', status: 'sent', subtotal: '125000', tax: '0', total: '125000', validUntil: date(21), notes: `${DEMO_SEED_MARKER} Illustrative proposal only.` },
+        { userId, projectId: demoProjects[1].id, clientId: demoClients[1].id, quoteNumber: 'DEMO-Q-002', status: 'draft', subtotal: '89000', tax: '0', total: '89000', validUntil: date(28), notes: `${DEMO_SEED_MARKER} Illustrative proposal only.` },
+      ])
+      await tx.insert(payments).values([
+        { userId, invoiceId: demoInvoices[0].id, projectId: demoProjects[0].id, amount: '25000', method: 'bank_transfer', reference: `${DEMO_SEED_MARKER} sample payment`, paidAt: now },
+        { userId, invoiceId: demoInvoices[1].id, projectId: demoProjects[1].id, amount: '18000', method: 'mobile_banking', reference: `${DEMO_SEED_MARKER} sample payment`, paidAt: now },
+      ])
+      await tx.insert(expenses).values([
+        { userId, projectId: demoProjects[0].id, vendorId: demoVendors[0].id, category: 'Materials', description: 'DEMO · Pendant light sample', amount: '8500', spentAt: date(-4), billable: true },
+        { userId, projectId: demoProjects[1].id, vendorId: demoVendors[1].id, category: 'Materials', description: 'DEMO · Timber finish sample', amount: '12500', spentAt: date(-2), billable: false },
+      ])
+      await tx.insert(tasks).values([
+        { userId, projectId: demoProjects[0].id, title: 'DEMO · Confirm lighting layout', description: `${DEMO_SEED_MARKER} Example studio task.`, priority: 'high', dueAt: new Date(now.getTime() + 2 * 86_400_000) },
+        { userId, projectId: demoProjects[1].id, title: 'DEMO · Review material palette', description: `${DEMO_SEED_MARKER} Example studio task.`, priority: 'normal', dueAt: new Date(now.getTime() + 5 * 86_400_000) },
+      ])
+      await tx.insert(channelPosts).values([
+        { userId, campaignId: demoCampaigns[0].id, platform: 'DEMO · Instagram', content: `${DEMO_SEED_MARKER} A sample Dhaka home refresh moodboard caption.`, status: 'draft', scheduledAt: new Date(now.getTime() + 3 * 86_400_000) },
+        { userId, campaignId: demoCampaigns[1].id, platform: 'DEMO · Facebook', content: `${DEMO_SEED_MARKER} A sample room-planning guide announcement.`, status: 'draft', scheduledAt: new Date(now.getTime() + 6 * 86_400_000) },
+      ])
+      await tx.insert(clientFeedback).values([
+        { userId, clientId: demoClients[0].id, projectId: demoProjects[0].id, rating: 5, comments: `${DEMO_SEED_MARKER} Sample feedback; not a real testimonial.` },
+        { userId, clientId: demoClients[1].id, projectId: demoProjects[1].id, rating: 4, comments: `${DEMO_SEED_MARKER} Sample feedback; not a real testimonial.` },
+      ])
+      await tx.insert(activities).values([
+        { userId, clientId: demoClients[0].id, projectId: demoProjects[0].id, kind: 'project', title: 'DEMO · Project brief reviewed', details: `${DEMO_SEED_MARKER} Sample studio activity.` },
+        { userId, clientId: demoClients[1].id, projectId: demoProjects[1].id, kind: 'project', title: 'DEMO · Materials shortlisted', details: `${DEMO_SEED_MARKER} Sample studio activity.` },
+      ])
+      await tx.insert(growthTrackingEvents).values([
+        { userId, eventName: 'lead_submit', eventId: 'DEMO-rofsia-lead-001', source: 'DEMO · Instagram', medium: 'sample', campaign: 'DEMO · Dhaka home refresh', landingPage: '/', context: { demo: true } },
+        { userId, eventName: 'consultation_booked', eventId: 'DEMO-rofsia-consult-002', source: 'DEMO · Referral', medium: 'sample', campaign: 'DEMO · Room planning guide', landingPage: '/', context: { demo: true } },
+      ])
+      await tx.insert(growthRoadmapItems).values([
+        { userId, title: 'DEMO · Review enquiry follow-up journey', description: `${DEMO_SEED_MARKER} Example roadmap initiative.`, phase: 1, status: 'planned', owner: 'Demo owner', dueDate: date(14), priority: 'normal' },
+        { userId, title: 'DEMO · Refresh portfolio landing page', description: `${DEMO_SEED_MARKER} Example roadmap initiative.`, phase: 2, status: 'planned', owner: 'Demo owner', dueDate: date(40), priority: 'high' },
+      ])
+      await tx.insert(growthOwnerDecisions).values([
+        { userId, title: 'DEMO · Choose a sample campaign focus', rationale: `${DEMO_SEED_MARKER} Example decision; requires owner review.`, evidenceLabel: 'DEMO', urgency: 'normal', status: 'open', dueDate: date(7) },
+        { userId, title: 'DEMO · Review consultation booking options', rationale: `${DEMO_SEED_MARKER} Example decision; requires owner review.`, evidenceLabel: 'DEMO', urgency: 'low', status: 'open', dueDate: date(12) },
+      ])
+      await tx.insert(growthCompetitorObservations).values([
+        { userId, competitorName: 'DEMO · Sample local studio A', observation: `${DEMO_SEED_MARKER} Fictional placeholder observation; replace with owner-verified research.`, evidenceType: 'estimate', confidence: 'unverified', observedOn: date(0) },
+        { userId, competitorName: 'DEMO · Sample local studio B', observation: `${DEMO_SEED_MARKER} Fictional placeholder observation; replace with owner-verified research.`, evidenceType: 'estimate', confidence: 'unverified', observedOn: date(0) },
+      ])
+    })
+
+    revalidatePath('/')
+    return { ok: true, message: 'Added 2 clearly marked demo records to each studio and growth area.' }
+  } catch (error) {
+    console.error('[v0] Demo record seeding failed:', error instanceof Error ? error.message : 'Unknown error')
+    return { error: error instanceof Error && error.message !== 'Unauthorized' ? error.message : 'Could not add demo records.' }
+  }
+}
 
 async function requireUserId() {
   const { data: session } = await auth.getSession()

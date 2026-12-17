@@ -1,11 +1,10 @@
 'use client'
 
 import { useActionState, useMemo, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, BriefcaseBusiness, CalendarDays, Check, ChevronDown, CircleHelp, ClipboardList, FileText, HandCoins, LayoutDashboard, Menu, Megaphone, MessageSquareText, PackageCheck, Plus, Search, Sparkles, Users, Wallet, X } from 'lucide-react'
 import { GrowthIntelligence } from '@/components/growth-intelligence'
 import type { getGrowthSnapshot } from '@/lib/growth-data'
-import { createStudioRecord, recordInvoicePayment, updateStudioStatus, type StudioResource } from '@/app/actions/studio'
+import { createStudioRecord, recordInvoicePayment, seedStudioDemoRecords, updateStudioStatus, type StudioResource } from '@/app/actions/studio'
 import { authClient } from '@/lib/auth/client'
 import type { getStudioSnapshot } from '@/lib/studio-data'
 
@@ -171,15 +170,26 @@ function Overview({ data, activeLeads, openInvoices, nextSteps, onNavigate, onCr
     { label: 'Open actions', value: data.summary.openTasks, note: 'Studio tasks to move forward', icon: Activity, resource: 'tasks' as ResourceKey },
   ]
   const recentProjects = data.records.projects.slice(0, 4)
-  return <section className="overview-view"><div className="overview-hero"><div><span className="studio-eyebrow"><span /> YOUR STUDIO AT A GLANCE</span><h1>Good work,<br /><em>well run.</em></h1><p>One clear view of what’s moving Rofsia forward.</p></div><button className="studio-primary-button" onClick={onCreate}><Plus size={16} /> New project</button></div>
+  return <section className="overview-view"><div className="overview-hero"><div><span className="studio-eyebrow"><span /> YOUR STUDIO AT A GLANCE</span><h1>Good work,<br /><em>well run.</em></h1><p>One clear view of what’s moving Rofsia forward.</p></div><div className="overview-actions"><DemoSeeder /><button className="studio-primary-button" onClick={onCreate}><Plus size={16} /> New project</button></div></div>
     <div className="studio-scorecards">{cards.map(({ label, value, note, icon: Icon, resource }) => <button className="studio-scorecard" key={label} onClick={() => onNavigate(resource)}><div className="scorecard-top"><span>{label}</span><Icon size={18} /></div><strong>{value}</strong><small>{note}</small></button>)}</div>
     <div className="studio-overview-grid"><section className="studio-panel"><div className="studio-panel-heading"><div><span className="panel-kicker">DELIVERY</span><h2>Projects in motion</h2></div><button className="studio-text-link" onClick={() => onNavigate('projects')}>All projects <ArrowRight size={14} /></button></div>
       {recentProjects.length ? <div className="project-snapshot-list">{recentProjects.map((project) => <button key={project.id} className="project-snapshot" onClick={() => onNavigate('projects')}><span className="project-monogram">{project.name.slice(0, 2).toUpperCase()}</span><span className="project-snapshot-copy"><strong>{project.name}</strong><small>{project.propertyType || 'Interior project'}{project.neighborhood ? ` · ${project.neighborhood}` : ''}</small><span className="project-progress"><span style={{ width: `${Math.min(100, Math.max(0, project.progress))}%` }} /></span></span><span className="project-snapshot-status">{project.status.replaceAll('_', ' ')}</span></button>)}</div> : <EmptyBlock title="Your first project starts here" copy="Add the space, scope, and budget. Your delivery timeline can grow from there." onClick={() => onNavigate('projects')} action="Create a project" />}
     </section><section className="studio-panel finance-panel"><div className="studio-panel-heading"><div><span className="panel-kicker">FINANCE</span><h2>Money in motion</h2></div><button className="panel-icon-button" aria-label="Open invoices" onClick={() => onNavigate('invoices')}><ArrowUpRight size={16} /></button></div><div className="finance-total"><strong>{money(data.summary.outstanding)}</strong><span>outstanding</span></div><div className="finance-split"><span>Received to date</span><strong>{money(data.summary.cashReceived)}</strong></div><div className="finance-split"><span>Tracked expenses</span><strong>{money(data.records.expenses.reduce((sum, expense) => sum + Number(expense.amount), 0))}</strong></div><button className="finance-action" onClick={() => onNavigate('invoices')}>Review studio finances <ArrowRight size={14} /></button></section>
       <section className="studio-panel action-panel"><div className="studio-panel-heading"><div><span className="panel-kicker">NEXT UP</span><h2>Studio actions</h2></div><button className="studio-text-link" onClick={() => onNavigate('tasks')}>Task list <ArrowRight size={14} /></button></div>{nextSteps.length ? <div className="next-step-list">{nextSteps.map((task) => <div className="next-step" key={task.id}><span className="task-dot" /><span><strong>{task.title}</strong><small>{task.dueAt ? `Due ${displayDate(task.dueAt)}` : task.priority}</small></span></div>)}</div> : <EmptyBlock title="A little room to plan" copy="Capture tasks so client promises and on-site details stay visible." onClick={() => onNavigate('tasks')} action="Add a task" />}</section>
       <section className="studio-panel pulse-panel"><div className="studio-panel-heading"><div><span className="panel-kicker">GROWTH & CARE</span><h2>Business pulse</h2></div><Megaphone size={17} /></div><div className="pulse-metric"><span>Campaigns</span><strong>{data.records.campaigns.length}</strong></div><div className="pulse-metric"><span>Supplier partners</span><strong>{data.records.vendors.length}</strong></div><div className="pulse-metric"><span>Client feedback</span><strong>{data.records.feedback.length}</strong></div><button className="finance-action" onClick={() => onNavigate('campaigns')}>Open growth toolkit <ArrowRight size={14} /></button></section></div>
-    <div className="studio-bottom-callout"><div className="callout-mark"><ArrowDownRight size={18} /></div><div><strong>Your numbers follow your records.</strong><span>Every metric here is calculated from your Neon database—not sample figures.</span></div><button className="studio-text-link" onClick={() => onNavigate('leads')}>Capture an enquiry <ArrowRight size={14} /></button></div>
+    <div className="studio-bottom-callout"><div className="callout-mark"><ArrowDownRight size={18} /></div><div><strong>Your numbers follow your records.</strong><span>Demo records are clearly marked; remove them before live business reporting.</span></div><button className="studio-text-link" onClick={() => onNavigate('leads')}>Capture an enquiry <ArrowRight size={14} /></button></div>
   </section>
+}
+
+function DemoSeeder() {
+  const [state, formAction, pending] = useActionState(seedStudioDemoRecords, null)
+  return <form action={formAction} className="demo-seed-form">
+    <button type="submit" className="studio-secondary-button" disabled={pending}>
+      <Sparkles size={15} /> {pending ? 'Adding samples…' : 'Add 2 demo records per area'}
+    </button>
+    {state?.message && <span className="demo-seed-feedback" role="status">{state.message}</span>}
+    {state?.error && <span className="demo-seed-feedback form-error" role="alert">{state.error}</span>}
+  </form>
 }
 
 function EmptyBlock({ title, copy, action, onClick }: { title: string; copy: string; action: string; onClick: () => void }) {

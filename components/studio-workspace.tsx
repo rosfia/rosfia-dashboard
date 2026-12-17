@@ -137,10 +137,12 @@ export function StudioWorkspace({ data, growthData }: { data: Snapshot; growthDa
   return (
     <div className="studio-shell">
       {mobileOpen && <button className="studio-scrim" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
-      <aside className={`studio-sidebar ${mobileOpen ? 'is-open' : ''}`}>
+      <aside className={`studio-sidebar ${mobileOpen ? 'is-open' : ''}`} aria-label="Studio navigation">
         <a href="/" className="studio-brand"><span className="brand-mark">r<span>.</span></span><span><strong>rofsia</strong><small>INTERIORS · DHAKA</small></span><button type="button" className="studio-mobile-close" aria-label="Close navigation" onClick={(event) => { event.preventDefault(); setMobileOpen(false) }}><X size={18} /></button></a>
         <div className="studio-workspace-label">STUDIO WORKSPACE</div>
+        <div className="studio-workspace-card"><span className="studio-workspace-avatar">{data.user.name.slice(0, 1).toUpperCase()}</span><span><strong>{data.user.name}</strong><small>Owner workspace</small></span></div>
         {['Workspace', 'Delivery', 'Business', 'Growth'].map((group) => <div className="studio-nav-group" key={group}><p>{group}</p><nav aria-label={`${group} navigation`}>{sections.filter((item) => item.group === group).map(({ key, label, icon: Icon }) => <button key={key} className={`studio-nav-link ${active === key ? 'is-active' : ''}`} onClick={() => { setActive(key); setMobileOpen(false); setSearch('') }}><Icon size={17} strokeWidth={1.8} /><span>{label}</span>{key === 'leads' && data.records.leads.length > 0 && <small>{data.records.leads.length}</small>}</button>)}</nav></div>)}
+        <div className="studio-connect-card"><CircleHelp size={19} /><strong>Ready to connect?</strong><p>Connect accounts and CRM after owners approve consent and event definitions.</p><button type="button" onClick={() => { setActive('growth'); setMobileOpen(false); setSearch('') }}>Review growth setup <ArrowRight size={14} /></button></div>
         <div className="studio-sidebar-bottom"><div className="studio-user"><span className="studio-avatar">{data.user.name.slice(0, 1).toUpperCase()}</span><span><strong>{data.user.name}</strong><small>{data.user.email}</small></span><button type="button" className="studio-user-menu" aria-label="Sign out" onClick={handleSignOut}><ChevronDown size={15} /></button></div><button className="studio-nav-link" onClick={() => setNotice('Studio settings are in your account profile.')}><CircleHelp size={17} /><span>Help & settings</span></button></div>
       </aside>
 

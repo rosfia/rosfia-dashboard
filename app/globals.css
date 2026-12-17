@@ -536,6 +536,7 @@ h1, h2, h3, p { margin-top: 0; }
 .studio-toast > svg { flex: 0 0 auto; color: var(--primary); }
 .studio-toast button { display: grid; width: 22px; height: 22px; place-items: center; margin-left: auto; border: 0; background: transparent; color: var(--muted-foreground); cursor: pointer; }
 .studio-scrim { display: none; }
+.studio-workspace-card, .studio-connect-card { display: none; }
 
 @media (max-width: 980px) {
   .studio-shell { grid-template-columns: 218px minmax(0, 1fr); }
@@ -551,10 +552,32 @@ h1, h2, h3, p { margin-top: 0; }
   .auth-copy { margin: 42px 0 23px; }
   .auth-copy h1 { font-size: 42px; }
   .studio-shell { display: block; }
-  .studio-sidebar { position: fixed; z-index: 42; inset: 0 auto 0 0; width: min(285px, calc(100vw - 48px)); height: 100dvh; overflow-y: auto; transform: translateX(-105%); transition: transform .2s ease; }
-  .studio-sidebar.is-open { transform: translateX(0); box-shadow: 10px 0 42px #26332d24; }
-  .studio-scrim { position: fixed; z-index: 41; inset: 0; display: block; border: 0; background: #26332d55; }
-  .studio-mobile-close { display: grid; width: 29px; height: 29px; place-items: center; margin-left: auto; border: 0; border-radius: 6px; background: transparent; color: var(--muted-foreground); }
+  .studio-sidebar { position: fixed; z-index: 42; inset: 0 auto 0 0; width: min(360px, 58vw); height: 100dvh; overflow-y: auto; padding: 22px 18px 18px; transform: translateX(-105%); border-right-color: #29453a; background: #10251e; color: #e5eee8; transition: transform .2s ease; }
+  .studio-sidebar.is-open { transform: translateX(0); box-shadow: 10px 0 42px #09171170; }
+  .studio-scrim { position: fixed; z-index: 41; inset: 0; display: block; border: 0; background: #0917119c; }
+  .studio-sidebar .studio-brand { padding: 0 6px 20px; color: #e5eee8; }
+  .studio-sidebar .studio-brand small, .studio-sidebar .studio-workspace-label, .studio-sidebar .studio-nav-group > p { color: #91a69a; }
+  .studio-sidebar .studio-mobile-close { display: grid; width: 29px; height: 29px; place-items: center; margin-left: auto; border: 0; border-radius: 6px; background: transparent; color: #b3c3ba; }
+  .studio-sidebar .studio-workspace-label { margin: 0 4px 9px; font-size: 9px; font-weight: 750; letter-spacing: 1.3px; }
+  .studio-workspace-card { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 61px; padding: 10px; border: 1px solid #29453a; border-radius: 13px; background: #162e25; color: #e5eee8; text-align: left; }
+  .studio-workspace-avatar { display: grid; flex: 0 0 auto; width: 40px; height: 40px; place-items: center; border-radius: 10px; background: #315343; color: #a4dfbf; font-size: 17px; font-weight: 700; }
+  .studio-workspace-card > span:nth-child(2) { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
+  .studio-workspace-card strong { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+  .studio-workspace-card small { color: #a3b4aa; font-size: 11px; }
+  .studio-sidebar .studio-nav-group { margin-top: 15px; }
+  .studio-sidebar .studio-nav-group > p { margin: 4px 7px 7px; font-size: 9px; font-weight: 750; letter-spacing: 1.2px; }
+  .studio-sidebar .studio-nav-group nav { gap: 4px; }
+  .studio-sidebar .studio-nav-link { min-height: 43px; padding: 0 11px; border-radius: 11px; color: #b0c0b7; }
+  .studio-sidebar .studio-nav-link:hover { background: #1a382d; color: #e5eee8; }
+  .studio-sidebar .studio-nav-link.is-active { background: #28483b; color: #a4dfbf; }
+  .studio-sidebar .studio-nav-link span { font-size: 12px; }
+  .studio-connect-card { display: grid; grid-template-columns: 20px 1fr; gap: 8px 10px; flex: 0 0 auto; margin-top: auto; padding: 15px; border: 1px solid #304b3f; border-radius: 14px; background: #162f25; color: #a4dfbf; }
+  .studio-connect-card > svg { align-self: center; }
+  .studio-connect-card > strong { align-self: center; color: #e5eee8; font-size: 13px; }
+  .studio-connect-card p, .studio-connect-card button { grid-column: 1 / -1; }
+  .studio-connect-card p { margin: 0; color: #a3b4aa; font-size: 12px; line-height: 1.55; }
+  .studio-connect-card button { display: inline-flex; align-items: center; gap: 7px; justify-self: start; padding: 4px 0 0; border: 0; background: transparent; color: #a4dfbf; font-size: 12px; font-weight: 650; cursor: pointer; }
+  .studio-sidebar .studio-sidebar-bottom { display: none; }
   .studio-topbar { height: 56px; padding: 0 13px; }
   .studio-crumb { gap: 7px; }
   .studio-menu-button { display: grid; width: 29px; height: 29px; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--foreground); }

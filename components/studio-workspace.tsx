@@ -37,6 +37,7 @@ const fields: Record<ResourceKey, Field[]> = {
     { name: 'phone', label: 'Phone', type: 'tel', placeholder: '+880' },
     { name: 'projectType', label: 'Project type', placeholder: 'Full home, kitchen, living room…' },
     { name: 'source', label: 'First touch source', placeholder: 'Instagram, referral, website…' },
+    { name: 'medium', label: 'First touch medium', placeholder: 'Paid social, organic search, referral…' },
     { name: 'campaign', label: 'Campaign attribution' },
     { name: 'estimatedValue', label: 'Estimated project value (BDT)', type: 'number' },
     { name: 'notes', label: 'Notes', type: 'textarea' },
@@ -74,7 +75,7 @@ const fields: Record<ResourceKey, Field[]> = {
 }
 
 const statusOptions: Partial<Record<ResourceKey, string[]>> = {
-  leads: ['new', 'contacted', 'qualified', 'proposal', 'won', 'lost'],
+  leads: ['new', 'contacted', 'qualified', 'consultation_booked', 'site_visit', 'measurement', 'quotation_sent', 'proposal', 'negotiation', 'won', 'lost'],
   projects: ['active', 'on_hold', 'complete', 'cancelled'],
   quotes: ['draft', 'sent', 'accepted', 'declined', 'expired'],
   invoices: ['draft', 'sent', 'partial', 'overdue', 'cancelled'],
@@ -147,7 +148,7 @@ export function StudioWorkspace({ data, growthData }: { data: Snapshot; growthDa
         <header className="studio-topbar"><div className="studio-crumb"><button className="studio-menu-button" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><Menu size={19} /></button><span>Rofsia Studio</span><span className="crumb-slash">/</span><strong>{section.label}</strong></div><div className="studio-top-actions"><label className="studio-search"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={active === 'overview' ? 'Search your studio' : `Search ${section.label.toLowerCase()}`} aria-label="Search studio records" disabled={active === 'growth'} /></label><button className="studio-icon-button" aria-label="Notifications" onClick={() => setNotice(data.summary.openTasks ? `You have ${data.summary.openTasks} open studio task${data.summary.openTasks === 1 ? '' : 's'}.` : 'You’re all caught up.')}><Bell size={18} /></button><span className="studio-top-divider" /><button className="studio-profile" onClick={handleSignOut} aria-label={`Sign out ${data.user.name}`}><span className="studio-avatar">{data.user.name.slice(0, 1).toUpperCase()}</span></button></div></header>
 
         <div className="studio-content">
-          {active === 'overview' ? <Overview data={data} activeLeads={activeLeads} openInvoices={openInvoices} nextSteps={nextSteps} onNavigate={(key) => setActive(key)} onCreate={() => { setActive('projects'); setCreateOpen(true) }} /> : active === 'growth' ? <GrowthIntelligence data={growthData} /> : <section className="records-view"><div className="page-heading"><div><span className="studio-eyebrow"><span /> {section.group.toUpperCase()}</span><h1>{section.label}</h1><p>Keep the detail, the next action, and the business context together.</p></div><button className="studio-primary-button" onClick={() => setCreateOpen(true)}><Plus size={16} /> Add {section.key === 'channelPosts' ? 'draft' : section.key === 'feedback' ? 'feedback' : section.key === 'leads' ? 'enquiry' : section.key.slice(0, -1)}</button></div><div className="records-toolbar"><span>{filteredRows.length} {filteredRows.length === 1 ? 'record' : 'records'}</span><span>Private to your workspace</span></div><RecordList resource={active} rows={filteredRows} />
+          {active === 'overview' ? <Overview data={data} activeLeads={activeLeads} openInvoices={openInvoices} nextSteps={nextSteps} onNavigate={(key) => setActive(key)} onCreate={() => { setActive('projects'); setCreateOpen(true) }} /> : active === 'growth' ? <GrowthIntelligence data={growthData} studioData={data} /> : <section className="records-view"><div className="page-heading"><div><span className="studio-eyebrow"><span /> {section.group.toUpperCase()}</span><h1>{section.label}</h1><p>Keep the detail, the next action, and the business context together.</p></div><button className="studio-primary-button" onClick={() => setCreateOpen(true)}><Plus size={16} /> Add {section.key === 'channelPosts' ? 'draft' : section.key === 'feedback' ? 'feedback' : section.key === 'leads' ? 'enquiry' : section.key.slice(0, -1)}</button></div><div className="records-toolbar"><span>{filteredRows.length} {filteredRows.length === 1 ? 'record' : 'records'}</span><span>Private to your workspace</span></div><RecordList resource={active} rows={filteredRows} />
             {active === 'invoices' && <div className="finance-note"><Wallet size={18} /><div><strong>Outstanding balance</strong><span>{money(data.summary.outstanding)} across {openInvoices.length} open invoices</span></div></div>}
           </section>}
           <footer className="studio-footer"><span>ROFSIA STUDIO · DHAKA</span><span>BDT · All business records are account-scoped</span></footer>

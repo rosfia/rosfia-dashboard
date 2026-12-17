@@ -1,12 +1,15 @@
 'use client'
 
 import { useActionState, useState, type ReactNode } from 'react'
-import { Activity, ArrowUpRight, Check, CircleAlert, CircleHelp, Database, Eye, Flag, Gauge, Lightbulb, Link2, MousePointerClick, Radio, ShieldCheck, Workflow } from 'lucide-react'
+import { Activity, ArrowUpRight, Check, CircleAlert, CircleHelp, Database, Eye, Flag, Gauge, Lightbulb, Link2, MousePointerClick, Radio, ShieldCheck, Users, Workflow } from 'lucide-react'
 import { addCompetitorObservation, addOwnerDecision, addRoadmapItem, addTrackingEvent, saveTrackingCheck, saveTrackingIntegration, type GrowthActionState } from '@/app/actions/growth'
 import { EDITABLE_TRACKING_STATUSES, TRACKING_EVENT_NAMES, trackingChecks, trackingModules, type TrackingStatus } from '@/lib/growth-catalog'
 import type { getGrowthSnapshot } from '@/lib/growth-data'
+import type { getStudioSnapshot } from '@/lib/studio-data'
+import { ChannelKpis, GrowthSignals, SectorIntelligence } from '@/components/growth-analytics'
 
 type GrowthSnapshot = Awaited<ReturnType<typeof getGrowthSnapshot>>
+type StudioSnapshot = Awaited<ReturnType<typeof getStudioSnapshot>>
 type IntegrationRecord = GrowthSnapshot['integrations'][number]
 type CheckRecord = GrowthSnapshot['checks'][number]
 
@@ -17,6 +20,9 @@ const tabs = [
   { key: 'roadmap', label: '90-day roadmap', icon: Flag },
   { key: 'decisions', label: 'Owner decisions', icon: Lightbulb },
   { key: 'competitors', label: 'Competitors', icon: Eye },
+  { key: 'channels', label: 'Channels & KPIs', icon: Gauge },
+  { key: 'sector', label: 'CRM & sector', icon: Users },
+  { key: 'signals', label: 'Growth signals', icon: Lightbulb },
 ] as const
 
 type GrowthTab = (typeof tabs)[number]['key']
@@ -33,7 +39,7 @@ function getStatus(records: { integrationKey?: string; checkKey?: string; status
   return (records.find((record) => record[type] === key)?.status as TrackingStatus | undefined) ?? (type === 'integrationKey' ? 'NOT CONNECTED' : 'PENDING VALIDATION')
 }
 
-export function GrowthIntelligence({ data }: { data: GrowthSnapshot }) {
+export function GrowthIntelligence({ data, studioData }: { data: GrowthSnapshot; studioData: StudioSnapshot }) {
   const [activeTab, setActiveTab] = useState('setup' as GrowthTab)
   const liveCount = data.integrations.filter((item) => item.status === 'LIVE').length
   const manualCount = data.integrations.filter((item) => item.status === 'MANUAL').length
@@ -98,6 +104,9 @@ export function GrowthIntelligence({ data }: { data: GrowthSnapshot }) {
           <CompetitorForm />
           {data.competitorObservations.length ? <div className="growth-record-grid">{data.competitorObservations.map((item) => <article className="growth-record-card" key={item.id}><div className="growth-record-top"><span>{item.evidenceType.replaceAll('_', ' ')}</span><span className="growth-status">{item.confidence}</span></div><h3>{item.competitorName}</h3><p>{item.observation}</p><div className="growth-record-meta"><span>{item.observedOn} · {item.evidenceType}</span>{item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noreferrer">Open source</a> : <span>No source link</span>}</div></article>)}</div> : <EmptyGrowth icon={<Eye size={18} />} title="No observations saved" description="Add a dated note and evidence label to begin your competitor intelligence log." />}
         </>}
+        {activeTab === 'channels' && <ChannelKpis records={studioData.records} />}
+        {activeTab === 'sector' && <SectorIntelligence records={studioData.records} />}
+        {activeTab === 'signals' && <GrowthSignals records={studioData.records} />}
       </div>
 
       <div className="growth-guardrail"><CircleAlert size={16} /><p><strong>Data integrity rule:</strong> unconnected sources stay marked as not connected; estimates and demo records are never presented as platform-verified performance.</p><ArrowUpRight size={15} /></div>

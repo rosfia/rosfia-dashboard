@@ -39,7 +39,7 @@ function readDate(formData: FormData, key: string) {
   const value = readText(formData, key, { max: 10 })
   if (!value) return undefined
   const parsed = new Date(`${value}T00:00:00.000Z`)
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value) || Number.isNaN(parsed.valueOf()) || parsed.toISOString().slice(0, 10) !== value) throw new Error('Enter a valid date')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(parsed.valueOf()) || parsed.toISOString().slice(0, 10) !== value) throw new Error('Enter a valid date')
   return value
 }
 
@@ -222,7 +222,7 @@ export async function updateStudioStatus(_previous: StudioActionState, formData:
     const status = readText(formData, 'status', { required: true, max: 24 })
     if (!resource || !id || !status) throw new Error('Invalid status update')
     const allowed: Record<string, string[]> = {
-      leads: ['new', 'contacted', 'qualified', 'proposal', 'won', 'lost'],
+      leads: ['new', 'contacted', 'qualified', 'consultation_booked', 'site_visit', 'measurement', 'quotation_sent', 'proposal', 'negotiation', 'won', 'lost'],
       projects: ['active', 'on_hold', 'complete', 'cancelled'],
       invoices: ['draft', 'sent', 'partial', 'overdue', 'cancelled'],
       tasks: ['todo', 'in_progress', 'done'],

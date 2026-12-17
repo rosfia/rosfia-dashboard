@@ -1,9 +1,10 @@
 'use client'
 
-import { useActionState, useState, type ReactNode } from 'react'
-import { Activity, ArrowUpRight, CircleAlert, CircleHelp, ClipboardList, Database, Eye, Flag, Gauge, Lightbulb, Link2, MousePointerClick, Plus, Radio, ShieldCheck, Users, Workflow, X } from 'lucide-react'
+import { useActionState, useMemo, useState, type ReactNode } from 'react'
+import { Activity, ArrowUpRight, Check, CircleAlert, CircleHelp, ClipboardList, Copy, Database, Eye, Flag, Gauge, Lightbulb, Link2, MousePointerClick, Plus, Radio, Search, ShieldCheck, Users, Workflow, X } from 'lucide-react'
 import { addCompetitorObservation, addOwnerDecision, addRoadmapItem, addTrackingEvent, saveTrackingIntegration, type GrowthActionState } from '@/app/actions/growth'
 import { EDITABLE_TRACKING_STATUSES, TRACKING_EVENT_NAMES, trackingModules, type TrackingStatus } from '@/lib/growth-catalog'
+import { buildEventSnippet, eventCategories, eventGuides, type EventCategory } from '@/lib/event-library'
 import type { getGrowthSnapshot } from '@/lib/growth-data'
 import type { getStudioSnapshot } from '@/lib/studio-data'
 import { ChannelKpis, CompetitorBenchmarkLibrary, GrowthSignals, SectorIntelligence, InteriorGrowthReport } from '@/components/growth-analytics'
@@ -99,7 +100,9 @@ export function GrowthIntelligence({ data, studioData, onNavigate }: { data: Gro
         </>}
         {activeTab === 'workflows' && <StudioWorkflowHub records={studioData.records} onNavigate={onNavigate} />}
         {activeTab === 'events' && <>
-          <div className="growth-panel-heading"><div><span className="panel-kicker">FIRST-PARTY EVENT TAXONOMY</span><h2>Manual event ledger</h2><p>Record test or manually observed events. This does not send data to analytics or ad platforms.</p></div><div className="growth-panel-actions"><span className="growth-honesty"><ShieldCheck size={14} /> No personal data fields</span><button className="studio-primary-button" type="button" onClick={() => setCreateOpen('events')}><Plus size={15} /> Add event</button></div></div>
+          <div className="growth-panel-heading"><div><span className="panel-kicker">FIRST-PARTY EVENT TAXONOMY</span><h2>Event ledger &amp; implementation library</h2><p>Browse interior-business events, when to fire them, and safe starter snippets. Examples do not send data to any platform.</p></div><div className="growth-panel-actions"><span className="growth-honesty"><ShieldCheck size={14} /> Consent-aware · no PII</span><button className="studio-primary-button" type="button" onClick={() => setCreateOpen('events')}><Plus size={15} /> Record event</button></div></div>
+          <EventLibrary />
+          <div className="growth-panel-heading growth-subheading"><div><span className="panel-kicker">MANUAL / TEST RECORDS</span><h2>Recorded events</h2><p>Private workspace entries only; these are not live analytics events.</p></div><span className="growth-honesty">{data.events.length} saved</span></div>
           {data.events.length ? <div className="growth-event-list" aria-label="Recent event records">{data.events.map((event) => <article className="growth-event-row" key={event.id}><span className="growth-event-mark"><MousePointerClick size={16} /></span><div><strong>{event.eventName.replaceAll('_', ' ')}</strong><span>{[event.source, event.medium, event.campaign].filter(Boolean).join(' · ') || 'Source not set'}{event.landingPage ? ` · ${event.landingPage}` : ''}</span></div><time dateTime={event.occurredAt.toISOString()}>{event.occurredAt.toLocaleString()}</time></article>)}</div> : <div className="growth-empty"><Workflow size={19} /><strong>No events recorded</strong><span>Use a synthetic or manually observed event to confirm the event taxonomy.</span></div>}
         </>}
         {activeTab === 'roadmap' && <>
@@ -133,6 +136,64 @@ export function GrowthIntelligence({ data, studioData, onNavigate }: { data: Gro
       {createOpen && <GrowthCreateModal key={createOpen} type={createOpen} onClose={() => setCreateOpen(null)} />}
     </section>
   )
+}
+
+function EventLibrary() {
+  const [category, setCategory] = useState<(typeof eventCategories)[number]>('All categories')
+  const [query, setQuery] = useState('')
+  const [expanded, setExpanded] = useState<string | null>('page_view')
+  const [copied, setCopied] = useState<string | null>(null)
+  const visibleEvents = useMemo(() => eventGuides.filter((event) => {
+    const matchesCategory = category === 'All categories' || event.category === category
+    const matchesQuery = `${event.name} ${event.category} ${event.description} ${event.trigger}`.toLowerCase().includes(query.toLowerCase().trim())
+    return matchesCategory && matchesQuery
+  }), [category, query])
+
+  async function copySnippet(eventName: string) {
+    const event = eventGuides.find((item) => item.name === eventName)
+    if (!event) return
+    await navigator.clipboard.writeText(buildEventSnippet(event))
+    setCopied(eventName)
+    window.setTimeout(() => setCopied((current) => current === eventName ? null : current), 1800)
+  }
+
+  return <section className="event-library" aria-labelledby="event-library-title">
+    <div className="event-library-heading"><div><h3 id="event-library-title">Event implementation library</h3><p>Choose a category, search an event, then expand it for its trigger and implementation notes.</p></div><span>{visibleEvents.length} events</span></div>
+    <div className="event-library-filters">
+      <label className="sr-only" htmlFor="event-category-filter">Filter by event category</label>
+      <select id="event-category-filter" value={category} onChange={(event) => setCategory(event.target.value as (typeof eventCategories)[number])}>
+        {eventCategories.map((item) => <option key={item} value={item}>{item}</option>)}
+      </select>
+      <label className="event-library-search"><Search size={17} /><span className="sr-only">Search event or trigger</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search event or trigger" /></label>
+    </div>
+    <div className="event-library-list">
+      {visibleEvents.map((event) => {
+        const isExpanded = expanded === event.name
+        return <article className={`event-library-card ${isExpanded ? 'is-expanded' : ''}`} key={event.name}>
+          <button className="event-library-toggle" type="button" aria-expanded={isExpanded} onClick={() => setExpanded(isExpanded ? null : event.name)}>
+            <span className="event-library-title"><strong>{event.name}</strong><small>{event.category}</small><span>{event.description}</span></span>
+            <span className="event-library-status">Unverified</span><span className="event-library-symbol" aria-hidden="true">{isExpanded ? '−' : '+'}</span>
+          </button>
+          {isExpanded && <div className="event-library-detail">
+            <div className="event-detail-block"><span className="event-detail-label">Trigger condition</span><p>{event.trigger}</p></div>
+            <div className="event-detail-block"><span className="event-detail-label">Canonical event ID</span><p>Issue <code>event_id</code> once when the accepted action occurs; reuse it for browser/server copies and retries to deduplicate.</p></div>
+            <div className="event-snippet">
+              <div className="event-snippet-heading"><div><strong>Data layer · schema v1.0</strong><span>Replace placeholders with approved event context. Do not pass personal or sensitive data.</span></div><button type="button" onClick={() => void copySnippet(event.name)} aria-label={`Copy ${event.name} data layer snippet`}>{copied === event.name ? <Check size={15} /> : <Copy size={15} />}{copied === event.name ? 'Copied' : 'Copy snippet'}</button></div>
+              <pre><code>{buildEventSnippet(event)}</code></pre>
+              <div className="event-param-list"><strong>Event parameters</strong>{event.params.map((param) => <code key={param}>{param}</code>)}</div>
+            </div>
+            <div className="event-platform-grid">
+              <article><strong>GTM + GA4</strong><p>Use a custom-event trigger matching <code>{event.name}</code>. Map <code>event_id</code>, consent, and allowlisted parameters; send only when analytics consent permits.</p></article>
+              <article><strong>Meta Pixel + CAPI</strong><p>Send only approved, consent-eligible actions. Browser and server copies must share this exact <code>event_id</code>. Never send contact details or message content.</p></article>
+              <article><strong>Google Ads</strong><p>Import only a validated business outcome that matches the agreed conversion action. Use eligible click IDs and transaction IDs only when policy permits.</p></article>
+              <article><strong>Server + CRM</strong><p>Emit after the authoritative action succeeds. Retry idempotently with the same <code>event_id</code>; do not create CRM activity for every browsing or engagement event.</p></article>
+            </div>
+          </div>}
+        </article>
+      })}
+      {!visibleEvents.length && <div className="growth-empty"><Search size={18} /><strong>No matching events</strong><span>Try a different category or search phrase.</span></div>}
+    </div>
+  </section>
 }
 
 function IntegrationCard({ module, status, record, index }: { module: (typeof trackingModules)[number]; status: TrackingStatus; record?: IntegrationRecord; index: number }) {

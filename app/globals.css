@@ -52,6 +52,10 @@
   --border: #e5e9e3;
   --input: #e5e9e3;
   --ring: #3e6654;
+  --chart-1: #3e6654;
+  --chart-2: #89a996;
+  --chart-3: #c5a25b;
+  --chart-4: #929d96;
   --radius: 0.75rem;
 }
 
@@ -789,6 +793,85 @@ h1, h2, h3, p { margin-top: 0; }
 .growth-action-card strong { font-size: 13px; }
 .growth-action-card p { margin: 5px 0 0; color: var(--muted-foreground); font-size: 12px; line-height: 1.5; }
 .growth-report-table { min-width: 680px; }
+.ga4-report { gap: 14px; }
+.ga4-mode-switch { display: flex; gap: 5px; width: fit-content; max-width: 100%; padding: 4px; border: 1px solid var(--border); border-radius: 9px; background: var(--secondary); }
+.ga4-mode-switch button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--muted-foreground); font-size: 12px; font-weight: 650; cursor: pointer; }
+.ga4-mode-switch button.is-active { background: var(--card); color: var(--primary); box-shadow: 0 1px 3px #26332d12; }
+.ga4-demo-banner { display: flex; align-items: center; gap: 12px; padding: 13px 15px; border: 1px solid #e4d8b8; border-radius: 9px; background: #fbf7eb; color: #5f5136; }
+.ga4-demo-banner > span:first-child { display: grid; flex: 0 0 auto; width: 34px; height: 34px; place-items: center; border-radius: 8px; background: #f0e7ce; color: #94733b; }
+.ga4-demo-banner > div { flex: 1; min-width: 0; }
+.ga4-demo-banner strong { font-size: 13px; }
+.ga4-demo-banner p { margin: 3px 0 0; color: #766a53; font-size: 12px; line-height: 1.5; }
+.ga4-demo-badge { padding: 5px 8px; border: 1px solid #e3d5b1; border-radius: 99px; color: #816b3d; font-size: 9px; font-weight: 750; letter-spacing: .6px; white-space: nowrap; }
+.ga4-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-height: 54px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--card); }
+.ga4-range { display: flex; align-items: center; gap: 8px; color: var(--primary); }
+.ga4-range select { min-height: 34px; border: 0; background: transparent; color: var(--foreground); font: inherit; font-weight: 650; cursor: pointer; }
+.ga4-compare { display: inline-flex; align-items: center; gap: 7px; color: var(--muted-foreground); font-size: 12px; cursor: pointer; }
+.ga4-compare input { width: 16px; height: 16px; accent-color: var(--primary); }
+.ga4-toolbar-spacer { flex: 1; }
+.ga4-export { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--background); color: var(--foreground); font-size: 11px; font-weight: 600; cursor: pointer; }
+.ga4-export:hover { border-color: var(--primary); color: var(--primary); }
+.ga4-filter-panel { padding: 12px; border: 1px solid var(--border); border-radius: 9px; background: color-mix(in srgb, var(--card) 68%, var(--background)); }
+.ga4-filter-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.ga4-filter-title > span { display: inline-flex; align-items: center; gap: 7px; color: var(--foreground); font-size: 12px; font-weight: 700; }
+.ga4-filter-title > button { border: 0; background: transparent; color: var(--primary); font-size: 11px; font-weight: 650; cursor: pointer; }
+.ga4-filter-grid { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 8px; }
+.ga4-filter { display: flex; min-width: 0; flex-direction: column; gap: 4px; color: var(--muted-foreground); font-size: 10px; font-weight: 650; }
+.ga4-filter select { width: 100%; min-width: 0; height: 35px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--foreground); font: inherit; font-size: 11px; }
+.ga4-report-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--muted-foreground); font-size: 11px; }
+.ga4-report-meta strong { color: var(--foreground); }
+.ga4-dimension-count { margin-left: auto; }
+.ga4-report-tabs { display: flex; gap: 4px; overflow-x: auto; padding: 4px; border: 1px solid var(--border); border-radius: 9px; background: var(--card); scrollbar-width: thin; }
+.ga4-report-tabs button { flex: 0 0 auto; min-height: 36px; padding: 0 11px; border: 0; border-radius: 6px; background: transparent; color: var(--muted-foreground); font-size: 11px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.ga4-report-tabs button.is-active { background: #e8f0eb; color: var(--primary); }
+.ga4-report-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; }
+.ga4-report-heading > div > span { color: var(--muted-foreground); font-size: 9px; font-weight: 750; letter-spacing: 1px; }
+.ga4-report-heading h3 { margin: 4px 0 3px; font-size: 21px; letter-spacing: -.35px; }
+.ga4-report-heading p { margin: 0; color: var(--muted-foreground); font-size: 12px; }
+.ga4-report-status { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border: 1px solid #e5d8b6; border-radius: 99px; background: #fbf7eb; color: #806a3d; font-size: 10px; font-weight: 650; white-space: nowrap; }
+.ga4-report-status i { width: 6px; height: 6px; border-radius: 50%; background: var(--chart-3); }
+.ga4-kpi-grid { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 9px; }
+.ga4-kpi { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+.ga4-kpi > div { display: flex; align-items: center; justify-content: space-between; gap: 5px; color: var(--muted-foreground); font-size: 11px; }
+.ga4-kpi > div small { padding: 3px 5px; border-radius: 4px; background: var(--secondary); color: var(--muted-foreground); font-size: 8px; font-weight: 750; letter-spacing: .5px; }
+.ga4-kpi > strong { display: block; overflow: hidden; margin: 8px 0 6px; color: var(--foreground); font-size: clamp(17px,2vw,24px); font-weight: 700; letter-spacing: -.6px; text-overflow: ellipsis; white-space: nowrap; }
+.ga4-kpi > p { display: flex; align-items: center; gap: 4px; margin: 0; color: var(--muted-foreground); font-size: 10px; }
+.ga4-kpi > p b { display: inline-flex; align-items: center; gap: 2px; color: var(--primary); font-weight: 700; }
+.ga4-kpi > p b.is-down { color: #8e6251; }
+.ga4-charts-grid { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,.95fr); gap: 10px; }
+.ga4-chart-card { min-width: 0; padding: 14px 13px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--card); }
+.ga4-chart-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 9px; }
+.ga4-chart-heading h3 { margin: 0; font-size: 13px; font-weight: 700; }
+.ga4-chart-heading p { margin: 3px 0 0; color: var(--muted-foreground); font-size: 10px; }
+.ga4-chart-heading > span { display: grid; width: 27px; height: 27px; flex: 0 0 auto; place-items: center; border-radius: 7px; background: var(--secondary); color: var(--primary); }
+.ga4-chart { width: 100%; height: 225px; margin-top: 12px; aspect-ratio: auto; }
+.ga4-chart.ga4-pie { height: 230px; }
+.ga4-chart .recharts-cartesian-axis-tick_text { font-size: 9px; }
+.ga4-chart .recharts-legend-item-text { color: var(--muted-foreground) !important; font-size: 10px; }
+.ga4-chart .recharts-default-tooltip { border: 1px solid var(--border) !important; border-radius: 7px; background: var(--card) !important; color: var(--foreground); }
+.ga4-table-wrap { overflow-x: auto; margin-top: 13px; }
+.ga4-data-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 11px; }
+.ga4-data-table th, .ga4-data-table td { padding: 9px 7px; border-bottom: 1px solid var(--border); }
+.ga4-data-table thead th { color: var(--muted-foreground); font-size: 9px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
+.ga4-data-table tbody tr:last-child th, .ga4-data-table tbody tr:last-child td { border-bottom: 0; }
+.ga4-data-table tbody th { font-weight: 600; }
+.ga4-data-table tbody th span, .ga4-data-table tbody th small { display: block; }
+.ga4-data-table tbody th small { margin-top: 3px; color: var(--muted-foreground); font-size: 10px; font-weight: 450; }
+.ga4-data-table td { color: var(--foreground); font-variant-numeric: tabular-nums; }
+.ga4-campaign-list { display: flex; flex-direction: column; gap: 15px; margin-top: 18px; }
+.ga4-campaign-row { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 7px 12px; font-size: 11px; }
+.ga4-campaign-row > span { color: var(--foreground); }
+.ga4-campaign-row > strong { font-variant-numeric: tabular-nums; }
+.ga4-campaign-row > div { grid-column: 1 / -1; height: 7px; overflow: hidden; border-radius: 99px; background: var(--secondary); }
+.ga4-campaign-row > div i { display: block; height: 100%; border-radius: inherit; background: var(--primary); }
+.ga4-campaign-row > small { color: var(--muted-foreground); font-size: 10px; }
+.ga4-insight-note { display: flex; align-items: flex-start; gap: 9px; padding: 11px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--secondary); color: var(--primary); }
+.ga4-insight-note svg { flex: 0 0 auto; margin-top: 2px; }
+.ga4-insight-note p { margin: 0; color: var(--foreground); font-size: 11px; line-height: 1.55; }
+@media print { .ga4-mode-switch, .ga4-toolbar, .ga4-filter-panel, .ga4-report-tabs { display: none !important; } }
+@media (max-width: 780px) { .ga4-filter-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } .ga4-kpi-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } .ga4-charts-grid { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .ga4-demo-banner { align-items: flex-start; flex-wrap: wrap; padding: 11px; } .ga4-demo-badge { margin-left: 46px; } .ga4-mode-switch { width: 100%; } .ga4-mode-switch button { flex: 1; padding: 0 7px; font-size: 11px; } .ga4-toolbar { gap: 8px; } .ga4-toolbar-spacer { display: none; } .ga4-export { flex: 1; } .ga4-filter-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .ga4-dimension-count { width: 100%; margin-left: 0; } .ga4-report-heading { align-items: flex-start; flex-direction: column; } .ga4-kpi-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .ga4-kpi { padding: 10px; } .ga4-kpi > p { align-items: flex-start; flex-wrap: wrap; } .ga4-chart { height: 205px; } }
+@media (max-width: 360px) { .ga4-filter-grid { grid-template-columns: 1fr; } .ga4-mode-switch button { font-size: 10px; } }
 @media (max-width: 780px) { .growth-report-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); } .growth-report-columns { grid-template-columns: 1fr; } }
 @media (max-width: 420px) { .growth-report-kpis { gap: 6px; } .growth-report-kpi { padding: 10px; } .growth-channel-bar { grid-template-columns: 90px minmax(40px,1fr) auto; gap: 6px; font-size: 11px; } }
 .growth-analysis-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }

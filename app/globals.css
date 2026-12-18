@@ -690,8 +690,22 @@ h1, h2, h3, p { margin-top: 0; }
 .growth-event-list { overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
 .growth-event-row { display: flex; align-items: center; gap: 10px; padding: 11px 13px; border-top: 1px solid var(--border); }
 .growth-event-row:first-child { border-top: 0; }
-.growth-workflow-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.growth-workflow-card { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; padding: 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+ .growth-workflow-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+ .growth-automation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+ .growth-automation-notice { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--secondary); color: var(--primary); }
+ .growth-automation-notice > svg { flex: 0 0 auto; margin-top: 2px; }
+ .growth-automation-notice p { margin: 0; color: var(--foreground); font-size: 13px; line-height: 1.55; }
+ .growth-automation-notice strong { font-weight: 700; }
+ .growth-automation-card { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; padding: 15px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+ .growth-automation-card-top { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; }
+ .growth-automation-icon { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; border-radius: 7px; background: var(--secondary); color: var(--primary); }
+ .growth-automation-stage { color: var(--muted-foreground); font-size: 11px; font-weight: 600; text-align: right; }
+ .growth-automation-card h3 { margin: 12px 0 13px; font-size: 15px; font-weight: 650; line-height: 1.45; }
+ .growth-automation-detail { width: 100%; margin-top: 9px; }
+ .growth-automation-detail strong, .growth-automation-guardrail strong { font-size: 12px; font-weight: 650; }
+ .growth-automation-detail p, .growth-automation-guardrail p { margin: 4px 0 0; color: var(--muted-foreground); font-size: 13px; line-height: 1.55; }
+ .growth-automation-guardrail { width: 100%; margin-top: 12px; padding: 10px 11px; border-radius: 6px; background: var(--secondary); }
+ .growth-workflow-card { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; padding: 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
 .growth-workflow-top { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; }
 .growth-workflow-icon { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; border-radius: 7px; background: var(--secondary); color: var(--primary); }
 .growth-workflow-count { color: var(--muted-foreground); font-size: 11px; text-align: right; }
@@ -921,7 +935,9 @@ h1, h2, h3, p { margin-top: 0; }
   .growth-workspace-heading { flex-direction: column; }
   .growth-signal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .growth-module-card > p { min-height: 0; }
-  .growth-workflow-grid { grid-template-columns: 1fr; }
+  .growth-workflow-grid, .growth-automation-grid { grid-template-columns: 1fr; }
+  .growth-automation-card { padding: 13px; }
+  .growth-automation-notice { padding: 11px; }
   .growth-workflow-scenario { min-height: 0; }
   .growth-workflow-footer { align-items: flex-start; flex-direction: column; }
   .growth-panel-actions { width: 100%; justify-content: flex-start; }

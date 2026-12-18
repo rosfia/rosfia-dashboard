@@ -11,6 +11,7 @@ import { ChannelKpis, CompetitorBenchmarkLibrary, GrowthSignals, SectorIntellige
 import { GrowthReportStudio } from '@/components/growth-ga4-report'
 import { NinetyDayRoadmap, OwnerDecisionPlaybook } from '@/components/growth-playbooks'
 import { StudioWorkflowHub } from '@/components/studio-workflow-hub'
+import { StudioAutomationPlaybook } from '@/components/studio-automation-playbook'
 
 type GrowthSnapshot = Awaited<ReturnType<typeof getGrowthSnapshot>>
 type StudioSnapshot = Awaited<ReturnType<typeof getStudioSnapshot>>
@@ -26,6 +27,7 @@ const tabs = [
   { key: 'channels', label: 'Channels & KPIs', icon: Gauge },
   { key: 'report', label: 'Growth report', icon: Activity },
   { key: 'sector', label: 'CRM & sector', icon: Users },
+  { key: 'automation', label: 'CRM & Automation', icon: Workflow },
   { key: 'signals', label: 'Growth signals', icon: Lightbulb },
 ] as const
 
@@ -130,6 +132,7 @@ export function GrowthIntelligence({ data, studioData, onNavigate }: { data: Gro
         {activeTab === 'channels' && <ChannelKpis records={studioData.records} />}
         {activeTab === 'report' && <GrowthReportStudio records={studioData.records} />}
         {activeTab === 'sector' && <SectorIntelligence records={studioData.records} />}
+        {activeTab === 'automation' && <StudioAutomationPlaybook />}
         {activeTab === 'signals' && <GrowthSignals records={studioData.records} />}
       </div>
 

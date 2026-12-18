@@ -42,6 +42,24 @@ export function InteriorGrowthKpis({ records }: Props) {
   const invoiceTotal = records.invoices.reduce((sum, invoice) => sum + Number(invoice.amount || 0), 0)
   const invoicePaid = records.invoices.reduce((sum, invoice) => sum + Number(invoice.paidAmount || 0), 0)
   const feedbackAverage = records.feedback.length ? records.feedback.reduce((sum, item) => sum + Number(item.rating || 0), 0) / records.feedback.length : null
+  const projectMarginRows = records.projects.map((project) => {
+    const linkedInvoices = records.invoices.filter((invoice) => invoice.projectId === project.id && !['draft', 'cancelled'].includes(invoice.status))
+    const linkedExpenses = records.expenses.filter((expense) => expense.projectId === project.id)
+    const invoicedRevenue = linkedInvoices.reduce((sum, invoice) => sum + Number(invoice.amount || 0), 0)
+    const directCosts = linkedExpenses.reduce((sum, expense) => sum + Number(expense.amount || 0), 0)
+    const hasPairedAmounts = invoicedRevenue > 0 && directCosts > 0
+    const grossProfit = hasPairedAmounts ? invoicedRevenue - directCosts : null
+    return {
+      project,
+      invoicedRevenue,
+      directCosts,
+      grossProfit,
+      grossMargin: grossProfit === null ? null : (grossProfit / invoicedRevenue) * 100,
+      dataStatus: invoicedRevenue <= 0 ? 'Invoice data missing' : directCosts <= 0 ? 'Project-linked cost missing' : 'Provisional · reconcile all costs',
+    }
+  })
+  const projectsWithMarginData = projectMarginRows.filter((row) => row.grossMargin !== null).length
+  const marginInputWindowLimited = records.projects.length === 100 || records.invoices.length === 100 || records.expenses.length === 100
   const kpis = [
     { area: 'SALES PIPELINE', name: 'Qualified enquiry rate', current: rate(qualified, leads.length), meaning: 'মোট enquiry-এর মধ্যে কতটি service area, কাজের scope, budget ও timeline অনুযায়ী উপযুক্ত।', formula: 'Qualified বা পরের CRM stage ÷ loaded enquiries.', action: 'প্রথম ৩০ দিনের baseline নিন; এরপর fit checklist ও response quality উন্নত করে নিজের ৯০ দিনের লক্ষ্য ঠিক করুন।' },
     { area: 'SALES PIPELINE', name: 'Consultation / site-visit rate', current: rate(consultationOrLater, leads.length), meaning: 'কত enquiry বাস্তব consultation, measurement বা quotation পর্যায়ে এগিয়েছে—শুধু form fill নয়।', formula: 'Consultation/visit বা পরের stage-এ থাকা enquiry ÷ loaded enquiries.', action: 'যেখানে enquiry থেমে আছে তা দেখুন; confirmed consultation, site access ও measurement details দ্রুত নথিভুক্ত করুন।' },
@@ -50,7 +68,7 @@ export function InteriorGrowthKpis({ records }: Props) {
     { area: 'PROJECT ECONOMICS', name: 'Average recorded project budget', current: averageProjectBudget === null ? '—' : money(averageProjectBudget), meaning: 'যেসব project-এ budget লেখা আছে, সেগুলোর গড় পরিকল্পিত budget—এটি collected revenue নয়।', formula: 'Budget-সহ project-এর মোট recorded budget ÷ ঐ project-এর সংখ্যা.', action: 'Design fee, materials, labour ও installation আলাদা করে দেখুন; শুধু বড় budget নয়, বাস্তবসম্মত scope-সহ উপযুক্ত project-কে অগ্রাধিকার দিন।' },
     { area: 'CASH FLOW', name: 'Invoice collection rate', current: rate(invoicePaid, invoiceTotal), meaning: 'তৈরি করা invoice-এর কত টাকার payment ledger-এ recorded হয়েছে।', formula: 'Loaded invoices-এ paid amount-এর যোগফল ÷ invoice amount-এর যোগফল.', action: 'চুক্তির milestone অনুযায়ী invoice দিন; বকেয়া ও due date সাপ্তাহিক review করে collection follow-up করুন।' },
     { area: 'CLIENT EXPERIENCE', name: 'Client satisfaction rating', current: feedbackAverage === null ? '—' : `${feedbackAverage.toFixed(1)} / 5`, meaning: 'সম্পন্ন কাজের client feedback থেকে গড় rating; handover experience ও referral readiness বুঝতে সহায়তা করে।', formula: 'Loaded feedback rating-এর গড়; পাশে feedback count দেখানো হয়েছে.', action: 'Handover-এর পর নিয়মিত feedback চান; সমস্যা থাকলে testimonial চাওয়ার আগে সমাধান করুন।' },
-    { area: 'PROJECT ECONOMICS', name: 'Project gross margin', current: 'Not measured', meaning: 'প্রতি project-এ signed revenue থেকে direct material, labour, transport ও subcontractor cost বাদ দিলে যা থাকে।', formula: '(Project revenue − verified direct costs) ÷ project revenue.', action: 'সব project expense project record-এর সঙ্গে link ও reconcile করুন; তারপর owner-defined minimum margin স্থির করুন।' },
+    { area: 'PROJECT ECONOMICS', name: 'Project gross margin', current: projectMarginRows.length ? `${projectsWithMarginData}/${projectMarginRows.length} projects` : 'No projects', meaning: 'প্রতি project-এর billed invoice value থেকে সেই project-এর সঙ্গে যুক্ত recorded direct cost বাদ দিলে যা থাকে।', formula: 'Recorded gross profit = invoiced amount (draft/cancelled বাদ) − linked expenses; margin = gross profit ÷ invoiced amount.', action: 'প্রতিটি materials, labour, transport ও subcontractor expense যোগ করার সময় Project নির্বাচন করুন। এই margin provisional—সব direct cost reconcile না হওয়া পর্যন্ত final profitability ধরে নেবেন না।' },
     { area: 'PROJECT DELIVERY', name: 'On-time handover rate', current: 'Not measured', meaning: 'যে project-গুলো agreed handover date-এর মধ্যে শেষ হয়েছে তার অনুপাত।', formula: 'Due date-এর মধ্যে complete project ÷ due হওয়া project.', action: 'Agreed due date-এর সঙ্গে actual completion date সংরক্ষণ শুরু করুন; প্রথম ৩০ দিনের baseline-এর পর বাস্তবসম্মত target নিন।' },
   ]
 
@@ -65,7 +83,12 @@ export function InteriorGrowthKpis({ records }: Props) {
         <div className="growth-kpi-action"><strong>Growth action</strong><p>{kpi.action}</p></div>
       </article>)}
     </div>
-    <p className="growth-analysis-footnote">লিড, project, quote, invoice ও feedback—সব value সাম্প্রতিক সীমিত record window-এর ওপর নির্ভরশীল। Gross margin ও on-time handover-এর জন্য প্রয়োজনীয় খরচ/actual completion data এখনো পূর্ণভাবে সংরক্ষিত নয়, তাই সেগুলোকে বানিয়ে দেখানো হয়নি।</p>
+    <section className="growth-report-card" aria-labelledby="project-margin-title">
+      <div className="growth-panel-heading growth-subheading"><div><span className="panel-kicker">PROJECT ECONOMICS</span><h3 id="project-margin-title">Project margin tracker</h3><p>প্রতি project-এর billed amount ও সেই project-এ যুক্ত খরচ মিলিয়ে provisional gross profit এবং margin দেখুন।</p></div><span className="growth-honesty">{projectsWithMarginData}/{projectMarginRows.length} with paired data</span></div>
+      {projectMarginRows.length ? <div className="growth-analysis-table-wrap"><table className="growth-analysis-table"><caption className="sr-only">Project-by-project recorded revenue, costs and provisional margin</caption><thead><tr><th scope="col">Project</th><th scope="col">Invoiced revenue</th><th scope="col">Linked costs</th><th scope="col">Recorded gross profit</th><th scope="col">Recorded margin</th><th scope="col">Data status</th></tr></thead><tbody>{projectMarginRows.map((row) => <tr key={row.project.id}><th scope="row">{row.project.name}</th><td>{row.invoicedRevenue > 0 ? money(row.invoicedRevenue) : '—'}</td><td>{row.directCosts > 0 ? money(row.directCosts) : 'No linked costs'}</td><td>{row.grossProfit === null ? '—' : money(row.grossProfit)}</td><td>{row.grossMargin === null ? '—' : `${row.grossMargin.toFixed(1)}%`}</td><td>{row.dataStatus}</td></tr>)}</tbody></table></div> : <div className="growth-empty"><strong>No projects to track yet</strong><span>Create a project, then link its invoices and direct expenses to see a margin estimate.</span></div>}
+      <p className="growth-analysis-footnote">{marginInputWindowLimited ? 'The invoice or expense list has reached its 100-record limit; these project totals may be incomplete.' : 'Only loaded invoice and expense records are included.'} A missing linked cost is shown as unavailable, never as 100% margin. Reconcile all direct costs before treating a provisional figure as final.</p>
+    </section>
+    <p className="growth-analysis-footnote">লিড, project, quote, invoice ও feedback—সব value সাম্প্রতিক সীমিত record window-এর ওপর নির্ভরশীল। On-time handover এখনো মাপা যায় না, কারণ actual completion date সংরক্ষিত নেই।</p>
   </div>
 }
 

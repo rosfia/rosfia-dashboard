@@ -13,6 +13,7 @@ import { GrowthReportStudio } from '@/components/growth-ga4-report'
 import { NinetyDayRoadmap, OwnerDecisionPlaybook } from '@/components/growth-playbooks'
 import { StudioWorkflowHub } from '@/components/studio-workflow-hub'
 import { StudioAutomationPlaybook } from '@/components/studio-automation-playbook'
+import { UtmLinkBuilder } from '@/components/utm-link-builder'
 
 type GrowthSnapshot = Awaited<ReturnType<typeof getGrowthSnapshot>>
 type StudioSnapshot = Awaited<ReturnType<typeof getStudioSnapshot>>
@@ -107,8 +108,9 @@ export function GrowthIntelligence({ studioData, onNavigate }: { studioData: Stu
               {workspaceSignals.map((signal) => <div className="growth-signal-card" key={signal.label}><span>{signal.label}</span><strong>{signal.value}</strong><p>{signal.context}</p></div>)}
             </div>
           </section>
+          <UtmLinkBuilder />
           <div className="growth-module-grid">
-            {trackingModules.map((module, index) => <IntegrationCard key={module.key} module={module} status={getStatus(data.integrations, module.key, 'integrationKey')} record={data.integrations.find((item) => item.integrationKey === module.key)} index={index} />)}
+            {trackingModules.map((module, index) => <IntegrationCard key={module.key} module={module} status={getStatus(data.integrations, module.key, 'integrationKey')} record={data.integrations.find((item) => item.integrationKey === module.key)} index={index} onSaved={mutate} />)}
           </div>
         </>}
         {activeTab === 'checks' && <>
@@ -240,9 +242,12 @@ function TrackingCheckCard({ check, record, onSaved }: { check: (typeof tracking
   </article>
 }
 
-function IntegrationCard({ module, status, record, index }: { module: (typeof trackingModules)[number]; status: TrackingStatus; record?: IntegrationRecord; index: number }) {
+function IntegrationCard({ module, status, record, index, onSaved }: { module: (typeof trackingModules)[number]; status: TrackingStatus; record?: IntegrationRecord; index: number; onSaved: () => Promise<GrowthSnapshot | undefined> }) {
   const [state, formAction, pending] = useActionState(saveTrackingIntegration, null)
   const statusId = `integration-status-${module.key}`
+  useEffect(() => {
+    if (state?.ok) void onSaved()
+  }, [state, onSaved])
   return <article className="growth-module-card">
     <div className="growth-module-top"><span className="growth-module-icon">{index % 3 === 0 ? <Radio size={16} /> : index % 3 === 1 ? <Link2 size={16} /> : <Activity size={16} />}</span><span className={statusClass(status)}>{statusLabel(status)}</span></div>
     <h3>{module.label}</h3><p>{module.detail}</p>

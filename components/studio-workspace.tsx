@@ -10,7 +10,7 @@ import type { getStudioSnapshot } from '@/lib/studio-data'
 type Snapshot = Awaited<ReturnType<typeof getStudioSnapshot>>
 type ResourceKey = Exclude<StudioResource, 'channelPosts'> | 'channelPosts'
 type DisplayRecord = { id: string; title: string; subtitle: string; status: string; meta: string; amount?: number; remaining?: number }
-type Field = { name: string; label: string; type?: 'text' | 'email' | 'tel' | 'number' | 'date' | 'datetime-local' | 'textarea' | 'select' | 'checkbox'; required?: boolean; placeholder?: string; options?: string[]; related?: 'clients' | 'projects' | 'vendors' | 'campaigns' }
+type Field = { name: string; label: string; type?: 'text' | 'email' | 'tel' | 'url' | 'number' | 'date' | 'datetime-local' | 'textarea' | 'select' | 'checkbox'; required?: boolean; placeholder?: string; options?: string[]; related?: 'clients' | 'projects' | 'vendors' | 'campaigns' }
 
 const sections: { key: ResourceKey | 'overview' | 'growth'; label: string; icon: typeof LayoutDashboard; group: string }[] = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard, group: 'Workspace' },
@@ -34,6 +34,7 @@ const fields: Record<ResourceKey, Field[]> = {
     { name: 'email', label: 'Email', type: 'email', placeholder: 'name@example.com' },
     { name: 'phone', label: 'Phone', type: 'tel', placeholder: '+880' },
     { name: 'projectType', label: 'Project type', placeholder: 'Full home, kitchen, living room…' },
+    { name: 'landingUrl', label: 'Paste tagged landing URL (optional)', type: 'url', placeholder: 'https://your-site.com/service?utm_source=instagram…' },
     { name: 'source', label: 'First touch source', placeholder: 'Instagram, referral, website…' },
     { name: 'medium', label: 'First touch medium', placeholder: 'Paid social, organic search, referral…' },
     { name: 'campaign', label: 'Campaign attribution' },
@@ -219,12 +220,37 @@ function PaymentAction({ row }: { row: DisplayRecord }) {
 
 function CreateModal({ resource, data, onClose }: { resource: ResourceKey; data: Snapshot; onClose: () => void }) {
   const [state, formAction, pending] = useActionState(createStudioRecord, null)
+  const [landingUrl, setLandingUrl] = useState('')
+  const [attribution, setAttribution] = useState({ source: '', medium: '', campaign: '' })
+  const [utmFeedback, setUtmFeedback] = useState('')
   const label = sections.find((item) => item.key === resource)?.label || 'record'
+
+  function updateLandingUrl(value: string) {
+    setLandingUrl(value)
+    if (!value.trim()) {
+      setAttribution({ source: '', medium: '', campaign: '' })
+      setUtmFeedback('')
+      return
+    }
+    try {
+      const url = new URL(value.trim())
+      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('invalid')
+      const nextAttribution = {
+        source: url.searchParams.get('utm_source')?.slice(0, 80) ?? '',
+        medium: url.searchParams.get('utm_medium')?.slice(0, 80) ?? '',
+        campaign: url.searchParams.get('utm_campaign')?.slice(0, 120) ?? '',
+      }
+      setAttribution(nextAttribution)
+      setUtmFeedback(Object.values(nextAttribution).some(Boolean) ? 'UTM values copied into the first-touch fields below. Content and term are not stored.' : 'This URL has no supported UTM source, medium, or campaign values.')
+    } catch {
+      setUtmFeedback('Paste a complete public http or https URL to read its UTM values.')
+    }
+  }
   const relatedRows: Record<NonNullable<Field['related']>, { id: string; name: string }[]> = {
     clients: data.records.clients.map((item) => ({ id: item.id, name: item.name })),
     projects: data.records.projects.map((item) => ({ id: item.id, name: item.name })),
     vendors: data.records.vendors.map((item) => ({ id: item.id, name: item.name })),
     campaigns: data.records.campaigns.map((item) => ({ id: item.id, name: item.name })),
   }
-  return <div className="studio-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><section className="studio-modal" role="dialog" aria-modal="true" aria-labelledby="create-record-title"><div className="modal-heading"><div><span className="studio-eyebrow"><span /> STUDIO RECORD</span><h2 id="create-record-title">Add {label.toLowerCase()}</h2></div><button className="panel-icon-button" aria-label="Close form" onClick={onClose}><X size={17} /></button></div><p className="modal-description">This record is saved to your private Rofsia workspace.</p><form action={formAction} className="studio-record-form"><input type="hidden" name="resource" value={resource} />{fields[resource].map((field) => <label className={`studio-form-field ${field.type === 'textarea' ? 'is-wide' : ''} ${field.type === 'checkbox' ? 'is-checkbox' : ''}`} key={field.name}><span>{field.label}{field.required && <b> *</b>}</span>{field.type === 'textarea' ? <textarea name={field.name} required={field.required} maxLength={field.name === 'content' ? 5000 : 4000} placeholder={field.placeholder} rows={3} /> : field.type === 'select' ? <select name={field.name} required={field.required} defaultValue="">{field.related ? <><option value="">No selection</option>{relatedRows[field.related].map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}</> : <>{!field.required && <option value="">Choose one</option>}{field.options?.map((option) => <option key={option} value={option}>{option.replaceAll('_', ' ')}</option>)}</>}</select> : field.type === 'checkbox' ? <input name={field.name} type="checkbox" /> : <input name={field.name} type={field.type || 'text'} required={field.required} maxLength={field.type === 'email' ? 254 : 200} min={field.type === 'number' ? 0 : undefined} step={field.type === 'number' ? '0.01' : undefined} placeholder={field.placeholder} />}</label>)}{state?.error && <p className="form-error" role="alert">{state.error}</p>}{state?.ok && <p className="form-success" role="status">{state.message}</p>}<div className="modal-actions"><button type="button" className="studio-secondary-button" onClick={onClose}>Close</button><button className="studio-primary-button" type="submit" disabled={pending}>{pending ? 'Saving…' : <><Plus size={15} /> Save record</>}</button></div></form></section></div>
+  return <div className="studio-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}><section className="studio-modal" role="dialog" aria-modal="true" aria-labelledby="create-record-title"><div className="modal-heading"><div><span className="studio-eyebrow"><span /> STUDIO RECORD</span><h2 id="create-record-title">Add {label.toLowerCase()}</h2></div><button className="panel-icon-button" aria-label="Close form" onClick={onClose}><X size={17} /></button></div><p className="modal-description">This record is saved to your private Rofsia workspace.</p><form action={formAction} className="studio-record-form"><input type="hidden" name="resource" value={resource} />{fields[resource].map((field) => <label className={`studio-form-field ${field.type === 'textarea' ? 'is-wide' : ''} ${field.type === 'checkbox' ? 'is-checkbox' : ''}`} key={field.name}><span>{field.label}{field.required && <b> *</b>}</span>{field.type === 'textarea' ? <textarea name={field.name} required={field.required} maxLength={field.name === 'content' ? 5000 : 4000} placeholder={field.placeholder} rows={3} /> : field.type === 'select' ? <select name={field.name} required={field.required} defaultValue="">{field.related ? <><option value="">No selection</option>{relatedRows[field.related].map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}</> : <>{!field.required && <option value="">Choose one</option>}{field.options?.map((option) => <option key={option} value={option}>{option.replaceAll('_', ' ')}</option>)}</>}</select> : field.type === 'checkbox' ? <input name={field.name} type="checkbox" /> : field.type === 'url' ? <><input type="url" value={landingUrl} onChange={(event) => updateLandingUrl(event.target.value)} maxLength={2000} placeholder={field.placeholder} aria-describedby="lead-utm-feedback" /><small id="lead-utm-feedback" role="status">{utmFeedback || 'Paste a tagged campaign URL to fill source, medium, and campaign below. This CRM does not capture visits from an external site automatically.'}</small></> : resource === 'leads' && ['source', 'medium', 'campaign'].includes(field.name) ? <input name={field.name} value={attribution[field.name as keyof typeof attribution]} onChange={(event) => setAttribution((current) => ({ ...current, [field.name]: event.target.value }))} maxLength={field.name === 'campaign' ? 120 : 80} placeholder={field.placeholder} /> : <input name={field.name} type={field.type || 'text'} required={field.required} maxLength={field.type === 'email' ? 254 : 200} min={field.type === 'number' ? 0 : undefined} step={field.type === 'number' ? '0.01' : undefined} placeholder={field.placeholder} />}</label>)}{state?.error && <p className="form-error" role="alert">{state.error}</p>}{state?.ok && <p className="form-success" role="status">{state.message}</p>}<div className="modal-actions"><button type="button" className="studio-secondary-button" onClick={onClose}>Close</button><button className="studio-primary-button" type="submit" disabled={pending}>{pending ? 'Saving…' : <><Plus size={15} /> Save record</>}</button></div></form></section></div>
 }

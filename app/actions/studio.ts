@@ -1,10 +1,13 @@
 'use server'
 
-import { and, eq, like, sql } from 'drizzle-orm'
+import { and, desc, eq, like, sql } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { auth } from '@/lib/auth/server'
 import { db } from '@/lib/db'
 import { activities, campaigns, channelPosts, clientFeedback, clients, expenses, growthCompetitorObservations, growthOwnerDecisions, growthRoadmapItems, growthTrackingEvents, invoices, leads, payments, projects, quotes, tasks, vendors } from '@/lib/db/schema'
+import type { getStudioSnapshot } from '@/lib/studio-data'
+
+type StudioRecords = Awaited<ReturnType<typeof getStudioSnapshot>>['records']
 
 export type StudioActionState = { ok?: boolean; message?: string; error?: string } | null
 export type StudioResource = 'leads' | 'clients' | 'projects' | 'quotes' | 'invoices' | 'expenses' | 'campaigns' | 'tasks' | 'vendors' | 'channelPosts' | 'feedback'
@@ -326,6 +329,95 @@ export async function updateProjectCostReview(_previous: StudioActionState, form
   } catch (error) {
     console.error('[v0] Project cost review update failed:', error instanceof Error ? error.message : 'Unknown error')
     return { error: error instanceof Error && error.message !== 'Unauthorized' ? error.message : 'Could not update this project.' }
+  }
+}
+
+export async function getStudioSectionRecords(section: string): Promise<Partial<StudioRecords>> {
+  const userId = await requireUserId()
+
+  switch (section) {
+    case 'leads':
+      return { leads: await db.select().from(leads).where(eq(leads.userId, userId)).orderBy(desc(leads.createdAt)).limit(100) }
+    case 'clients':
+      return { clients: await db.select().from(clients).where(eq(clients.userId, userId)).orderBy(desc(clients.createdAt)).limit(100) }
+    case 'projects': {
+      const [projectRows, clientRows] = await Promise.all([
+        db.select().from(projects).where(eq(projects.userId, userId)).orderBy(desc(projects.createdAt)).limit(100),
+        db.select().from(clients).where(eq(clients.userId, userId)).orderBy(desc(clients.createdAt)).limit(100),
+      ])
+      return { projects: projectRows, clients: clientRows }
+    }
+    case 'quotes': {
+      const [quoteRows, projectRows, clientRows] = await Promise.all([
+        db.select().from(quotes).where(eq(quotes.userId, userId)).orderBy(desc(quotes.createdAt)).limit(100),
+        db.select().from(projects).where(eq(projects.userId, userId)).orderBy(desc(projects.createdAt)).limit(100),
+        db.select().from(clients).where(eq(clients.userId, userId)).orderBy(desc(clients.createdAt)).limit(100),
+      ])
+      return { quotes: quoteRows, projects: projectRows, clients: clientRows }
+    }
+    case 'invoices': {
+      const [invoiceRows, paymentRows, projectRows, clientRows] = await Promise.all([
+        db.select().from(invoices).where(eq(invoices.userId, userId)).orderBy(desc(invoices.createdAt)).limit(100),
+        db.select().from(payments).where(eq(payments.userId, userId)).orderBy(desc(payments.paidAt)).limit(500),
+        db.select().from(projects).where(eq(projects.userId, userId)).orderBy(desc(projects.createdAt)).limit(100),
+        db.select().from(clients).where(eq(clients.userId, userId)).orderBy(desc(clients.createdAt)).limit(100),
+      ])
+      return { invoices: invoiceRows, payments: paymentRows, projects: projectRows, clients: clientRows }
+    }
+    case 'expenses': {
+      const [expenseRows, projectRows, vendorRows] = await Promise.all([
+        db.select().from(expenses).where(eq(expenses.userId, userId)).orderBy(desc(expenses.spentAt)).limit(100),
+        db.select().from(projects).where(eq(projects.userId, userId)).orderBy(desc(projects.createdAt)).limit(100),
+        db.select().from(vendors).where(eq(vendors.userId, userId)).orderBy(desc(vendors.createdAt)).limit(100),
+      ])
+      return { expenses: expenseRows, projects: projectRows, vendors: vendorRows }
+    }
+    case 'campaigns':
+      return { campaigns: await db.select().from(campaigns).where(eq(campaigns.userId, userId)).orderBy(desc(campaigns.createdAt)).limit(100) }
+    case 'tasks': {
+      const [taskRows, projectRows] = await Promise.all([
+        db.select().from(tasks).where(eq(tasks.userId, userId)).orderBy(desc(tasks.createdAt)).limit(100),
+        db.select().from(projects).where(eq(projects.userId, userId)).orderBy(desc(projects.createdAt)).limit(100),
+      ])
+      return { tasks: taskRows, projects: projectRows }
+    }
+    case 'vendors':
+      return { vendors: await db.select().from(vendors).where(eq(vendors.userId, userId)).orderBy(desc(vendors.createdAt)).limit(100) }
+    case 'channelPosts': {
+      const [postRows, campaignRows] = await Promise.all([
+        db.select().from(channelPosts).where(eq(channelPosts.userId, userId)).orderBy(desc(channelPosts.createdAt)).limit(100),
+        db.select().from(campaigns).where(eq(campaigns.userId, userId)).orderBy(desc(campaigns.createdAt)).limit(100),
+      ])
+      return { channelPosts: postRows, campaigns: campaignRows }
+    }
+    case 'feedback': {
+      const [feedbackRows, clientRows, projectRows] = await Promise.all([
+        db.select().from(clientFeedback).where(eq(clientFeedback.userId, userId)).orderBy(desc(clientFeedback.receivedAt)).limit(100),
+        db.select().from(clients).where(eq(clients.userId, userId)).orderBy(desc(clients.createdAt)).limit(100),
+        db.select().from(projects).where(eq(projects.userId, userId)).orderBy(desc(projects.createdAt)).limit(100),
+      ])
+      return { feedback: feedbackRows, clients: clientRows, projects: projectRows }
+    }
+    case 'growth': {
+      const [leadRows, clientRows, projectRows, quoteRows, invoiceRows, expenseRows, campaignRows, activityRows, taskRows, vendorRows, postRows, feedbackRows, paymentRows] = await Promise.all([
+        db.select().from(leads).where(eq(leads.userId, userId)).orderBy(desc(leads.createdAt)).limit(100),
+        db.select().from(clients).where(eq(clients.userId, userId)).orderBy(desc(clients.createdAt)).limit(100),
+        db.select().from(projects).where(eq(projects.userId, userId)).orderBy(desc(projects.createdAt)).limit(100),
+        db.select().from(quotes).where(eq(quotes.userId, userId)).orderBy(desc(quotes.createdAt)).limit(100),
+        db.select().from(invoices).where(eq(invoices.userId, userId)).orderBy(desc(invoices.createdAt)).limit(100),
+        db.select().from(expenses).where(eq(expenses.userId, userId)).orderBy(desc(expenses.spentAt)).limit(100),
+        db.select().from(campaigns).where(eq(campaigns.userId, userId)).orderBy(desc(campaigns.createdAt)).limit(100),
+        db.select().from(activities).where(eq(activities.userId, userId)).orderBy(desc(activities.occurredAt)).limit(12),
+        db.select().from(tasks).where(eq(tasks.userId, userId)).orderBy(desc(tasks.createdAt)).limit(100),
+        db.select().from(vendors).where(eq(vendors.userId, userId)).orderBy(desc(vendors.createdAt)).limit(100),
+        db.select().from(channelPosts).where(eq(channelPosts.userId, userId)).orderBy(desc(channelPosts.createdAt)).limit(100),
+        db.select().from(clientFeedback).where(eq(clientFeedback.userId, userId)).orderBy(desc(clientFeedback.receivedAt)).limit(100),
+        db.select().from(payments).where(eq(payments.userId, userId)).orderBy(desc(payments.paidAt)).limit(500),
+      ])
+      return { leads: leadRows, clients: clientRows, projects: projectRows, quotes: quoteRows, invoices: invoiceRows, expenses: expenseRows, campaigns: campaignRows, activities: activityRows, tasks: taskRows, vendors: vendorRows, channelPosts: postRows, feedback: feedbackRows, payments: paymentRows }
+    }
+    default:
+      throw new Error('Invalid studio section')
   }
 }
 

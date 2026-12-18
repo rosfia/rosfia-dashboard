@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useMemo, useState } from 'react'
+import { useActionState, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, BriefcaseBusiness, CalendarDays, Check, ChevronDown, CircleHelp, ClipboardList, FileText, HandCoins, LayoutDashboard, Menu, Megaphone, MessageSquareText, PackageCheck, Plus, Search, Sparkles, Users, Wallet, X } from 'lucide-react'
 
@@ -8,7 +8,7 @@ const GrowthIntelligence = dynamic(
   () => import('@/components/growth-intelligence').then((module) => module.GrowthIntelligence),
   { loading: () => <section className="records-view" aria-live="polite">Opening growth intelligence…</section> },
 )
-import { createStudioRecord, recordInvoicePayment, seedStudioDemoRecords, updateStudioStatus, type StudioResource } from '@/app/actions/studio'
+import { createStudioRecord, getStudioSectionRecords, recordInvoicePayment, seedStudioDemoRecords, updateStudioStatus, type StudioResource } from '@/app/actions/studio'
 import { authClient } from '@/lib/auth/client'
 import type { getStudioSnapshot } from '@/lib/studio-data'
 
@@ -118,17 +118,52 @@ function getRows(data: Snapshot, key: ResourceKey): DisplayRecord[] {
 }
 
 export function StudioWorkspace({ data }: { data: Snapshot }) {
+  const [workspaceData, setWorkspaceData] = useState(data)
   const [active, setActive] = useState<ResourceKey | 'overview' | 'growth'>('overview')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [createOpen, setCreateOpen] = useState(false)
   const [notice, setNotice] = useState('')
+  const [loadedSections, setLoadedSections] = useState<Set<string>>(() => new Set())
+  const [loadingSections, setLoadingSections] = useState<Set<string>>(() => new Set())
+  const requests = useRef(new Map<string, Promise<boolean>>())
   const section = sections.find((item) => item.key === active)!
-  const currentRows = active === 'overview' || active === 'growth' ? [] : getRows(data, active)
+  const currentRows = active === 'overview' || active === 'growth' ? [] : getRows(workspaceData, active)
   const filteredRows = useMemo(() => currentRows.filter((row) => `${row.title} ${row.subtitle} ${row.status} ${row.meta}`.toLowerCase().includes(search.toLowerCase())), [currentRows, search])
-  const activeLeads = data.records.leads.filter((lead) => !['won', 'lost'].includes(lead.status)).length
-  const openInvoices = data.records.invoices.filter((invoice) => !['paid', 'cancelled'].includes(invoice.status))
-  const nextSteps = data.records.tasks.filter((task) => task.status !== 'done').slice(0, 4)
+  const activeLeads = workspaceData.summary.openLeads
+  const nextSteps = workspaceData.records.tasks.slice(0, 4)
+
+  async function navigateTo(key: ResourceKey | 'overview' | 'growth') {
+    setActive(key)
+    setMobileOpen(false)
+    setSearch('')
+    if (key === 'overview' || loadedSections.has(key)) return true
+
+    let request = requests.current.get(key)
+    if (!request) {
+      setLoadingSections((current) => new Set(current).add(key))
+      request = getStudioSectionRecords(key)
+        .then((records) => {
+          setWorkspaceData((current) => ({ ...current, records: { ...current.records, ...records } }))
+          setLoadedSections((current) => new Set(current).add(key))
+          return true
+        })
+        .catch(() => {
+          setNotice(`Could not load ${sections.find((item) => item.key === key)?.label.toLowerCase()}. Please try again.`)
+          return false
+        })
+        .finally(() => {
+          requests.current.delete(key)
+          setLoadingSections((current) => {
+            const next = new Set(current)
+            next.delete(key)
+            return next
+          })
+        })
+      requests.current.set(key, request)
+    }
+    return request
+  }
 
   async function handleSignOut() {
     try {
@@ -144,34 +179,34 @@ export function StudioWorkspace({ data }: { data: Snapshot }) {
       <aside className={`studio-sidebar ${mobileOpen ? 'is-open' : ''}`} aria-label="Studio navigation">
         <a href="/" className="studio-brand"><span className="brand-mark">r<span>.</span></span><span><strong>rofsia</strong><small>INTERIORS · DHAKA</small></span><button type="button" className="studio-mobile-close" aria-label="Close navigation" onClick={(event) => { event.preventDefault(); setMobileOpen(false) }}><X size={18} /></button></a>
         <div className="studio-workspace-label">STUDIO WORKSPACE</div>
-        <div className="studio-workspace-card"><span className="studio-workspace-avatar">{data.user.name.slice(0, 1).toUpperCase()}</span><span><strong>{data.user.name}</strong><small>Owner workspace</small></span></div>
-        {['Workspace', 'Delivery', 'Business', 'Growth'].map((group) => <div className="studio-nav-group" key={group}><p>{group}</p><nav aria-label={`${group} navigation`}>{sections.filter((item) => item.group === group).map(({ key, label, icon: Icon }) => <button key={key} className={`studio-nav-link ${active === key ? 'is-active' : ''}`} onClick={() => { setActive(key); setMobileOpen(false); setSearch('') }}><Icon size={17} strokeWidth={1.8} /><span>{label}</span>{key === 'leads' && data.records.leads.length > 0 && <small>{data.records.leads.length}</small>}</button>)}</nav></div>)}
-        <div className="studio-connect-card"><CircleHelp size={19} /><strong>Ready to connect?</strong><p>Connect accounts and CRM after owners approve consent and event definitions.</p><button type="button" onClick={() => { setActive('growth'); setMobileOpen(false); setSearch('') }}>Review growth setup <ArrowRight size={14} /></button></div>
-        <div className="studio-sidebar-bottom"><div className="studio-user"><span className="studio-avatar">{data.user.name.slice(0, 1).toUpperCase()}</span><span><strong>{data.user.name}</strong><small>{data.user.email}</small></span><button type="button" className="studio-user-menu" aria-label="Sign out" onClick={handleSignOut}><ChevronDown size={15} /></button></div><button className="studio-nav-link" onClick={() => setNotice('Studio settings are in your account profile.')}><CircleHelp size={17} /><span>Help & settings</span></button></div>
+        <div className="studio-workspace-card"><span className="studio-workspace-avatar">{workspaceData.user.name.slice(0, 1).toUpperCase()}</span><span><strong>{workspaceData.user.name}</strong><small>Owner workspace</small></span></div>
+        {['Workspace', 'Delivery', 'Business', 'Growth'].map((group) => <div className="studio-nav-group" key={group}><p>{group}</p><nav aria-label={`${group} navigation`}>{sections.filter((item) => item.group === group).map(({ key, label, icon: Icon }) => <button key={key} className={`studio-nav-link ${active === key ? 'is-active' : ''}`} onClick={() => { void navigateTo(key) }}><Icon size={17} strokeWidth={1.8} /><span>{label}</span>{key === 'leads' && workspaceData.summary.leadCount > 0 && <small>{workspaceData.summary.leadCount}</small>}</button>)}</nav></div>)}
+        <div className="studio-connect-card"><CircleHelp size={19} /><strong>Ready to connect?</strong><p>Connect accounts and CRM after owners approve consent and event definitions.</p><button type="button" onClick={() => { void navigateTo('growth') }}>Review growth setup <ArrowRight size={14} /></button></div>
+        <div className="studio-sidebar-bottom"><div className="studio-user"><span className="studio-avatar">{workspaceData.user.name.slice(0, 1).toUpperCase()}</span><span><strong>{workspaceData.user.name}</strong><small>{workspaceData.user.email}</small></span><button type="button" className="studio-user-menu" aria-label="Sign out" onClick={handleSignOut}><ChevronDown size={15} /></button></div><button className="studio-nav-link" onClick={() => setNotice('Studio settings are in your account profile.')}><CircleHelp size={17} /><span>Help & settings</span></button></div>
       </aside>
 
       <main className="studio-main">
-        <header className="studio-topbar"><div className="studio-crumb"><button className="studio-menu-button" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><Menu size={19} /></button><span>Rofsia Studio</span><span className="crumb-slash">/</span><strong>{section.label}</strong></div><div className="studio-top-actions"><label className="studio-search"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={active === 'overview' ? 'Search your studio' : `Search ${section.label.toLowerCase()}`} aria-label="Search studio records" disabled={active === 'growth'} /></label><button className="studio-icon-button" aria-label="Notifications" onClick={() => setNotice(data.summary.openTasks ? `You have ${data.summary.openTasks} open studio task${data.summary.openTasks === 1 ? '' : 's'}.` : 'You’re all caught up.')}><Bell size={18} /></button><span className="studio-top-divider" /><button className="studio-profile" onClick={handleSignOut} aria-label={`Sign out ${data.user.name}`}><span className="studio-avatar">{data.user.name.slice(0, 1).toUpperCase()}</span></button></div></header>
+        <header className="studio-topbar"><div className="studio-crumb"><button className="studio-menu-button" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><Menu size={19} /></button><span>Rofsia Studio</span><span className="crumb-slash">/</span><strong>{section.label}</strong></div><div className="studio-top-actions"><label className="studio-search"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={active === 'overview' ? 'Search your studio' : `Search ${section.label.toLowerCase()}`} aria-label="Search studio records" disabled={active === 'growth'} /></label><button className="studio-icon-button" aria-label="Notifications" onClick={() => setNotice(workspaceData.summary.openTasks ? `You have ${workspaceData.summary.openTasks} open studio task${workspaceData.summary.openTasks === 1 ? '' : 's'}.` : 'You’re all caught up.')}><Bell size={18} /></button><span className="studio-top-divider" /><button className="studio-profile" onClick={handleSignOut} aria-label={`Sign out ${workspaceData.user.name}`}><span className="studio-avatar">{workspaceData.user.name.slice(0, 1).toUpperCase()}</span></button></div></header>
 
         <div className="studio-content">
-          {active === 'overview' ? <Overview data={data} activeLeads={activeLeads} openInvoices={openInvoices} nextSteps={nextSteps} onNavigate={(key) => setActive(key)} onCreate={() => { setActive('projects'); setCreateOpen(true) }} /> : active === 'growth' ? <GrowthIntelligence studioData={data} onNavigate={(section) => setActive(section)} /> : <section className="records-view"><div className="page-heading"><div><span className="studio-eyebrow"><span /> {section.group.toUpperCase()}</span><h1>{section.label}</h1><p>Keep the detail, the next action, and the business context together.</p></div><button className="studio-primary-button" onClick={() => setCreateOpen(true)}><Plus size={16} /> Add {section.key === 'channelPosts' ? 'draft' : section.key === 'feedback' ? 'feedback' : section.key === 'leads' ? 'enquiry' : section.key.slice(0, -1)}</button></div><div className="records-toolbar"><span>{filteredRows.length} {filteredRows.length === 1 ? 'record' : 'records'}</span><span>Private to your workspace</span></div><RecordList resource={active} rows={filteredRows} />
-            {active === 'invoices' && <div className="finance-note"><Wallet size={18} /><div><strong>Outstanding balance</strong><span>{money(data.summary.outstanding)} across {openInvoices.length} open invoices</span></div></div>}
+          {active === 'overview' ? <Overview data={workspaceData} activeLeads={activeLeads} nextSteps={nextSteps} onNavigate={(key) => { void navigateTo(key) }} onCreate={() => { void navigateTo('projects').then((loaded) => { if (loaded) setCreateOpen(true) }) }} /> : active === 'growth' ? loadingSections.has('growth') ? <section className="records-view" role="status">Loading growth insights…</section> : <GrowthIntelligence studioData={workspaceData} onNavigate={(key) => { void navigateTo(key) }} /> : <section className="records-view"><div className="page-heading"><div><span className="studio-eyebrow"><span /> {section.group.toUpperCase()}</span><h1>{section.label}</h1><p>Keep the detail, the next action, and the business context together.</p></div><button className="studio-primary-button" onClick={() => setCreateOpen(true)} disabled={loadingSections.has(active)}><Plus size={16} /> Add {section.key === 'channelPosts' ? 'draft' : section.key === 'feedback' ? 'feedback' : section.key === 'leads' ? 'enquiry' : section.key.slice(0, -1)}</button></div><div className="records-toolbar"><span>{loadingSections.has(active) ? 'Loading records…' : `${filteredRows.length} ${filteredRows.length === 1 ? 'record' : 'records'}`}</span><span>Private to your workspace</span></div>{loadingSections.has(active) ? <div className="records-loading" role="status">Loading your {section.label.toLowerCase()}…</div> : <RecordList resource={active} rows={filteredRows} />}
+            {active === 'invoices' && <div className="finance-note"><Wallet size={18} /><div><strong>Outstanding balance</strong><span>{money(workspaceData.summary.outstanding)} across {workspaceData.summary.openInvoiceCount} open invoices</span></div></div>}
           </section>}
           <footer className="studio-footer"><span>ROFSIA STUDIO · DHAKA</span><span>BDT · All business records are account-scoped</span></footer>
         </div>
       </main>
 
-      {createOpen && active !== 'overview' && active !== 'growth' && <CreateModal resource={active} data={data} onClose={() => setCreateOpen(false)} />}
+      {createOpen && active !== 'overview' && active !== 'growth' && <CreateModal resource={active} data={workspaceData} onClose={() => setCreateOpen(false)} />}
       {notice && <div className="studio-toast" role="status"><Check size={15} />{notice}<button aria-label="Dismiss notification" onClick={() => setNotice('')}><X size={14} /></button></div>}
     </div>
   )
 }
 
-function Overview({ data, activeLeads, openInvoices, nextSteps, onNavigate, onCreate }: { data: Snapshot; activeLeads: number; openInvoices: Snapshot['records']['invoices']; nextSteps: Snapshot['records']['tasks']; onNavigate: (key: ResourceKey) => void; onCreate: () => void }) {
+function Overview({ data, activeLeads, nextSteps, onNavigate, onCreate }: { data: Snapshot; activeLeads: number; nextSteps: Snapshot['records']['tasks']; onNavigate: (key: ResourceKey) => void; onCreate: () => void }) {
   const cards = [
-    { label: 'Active projects', value: data.summary.activeProjects, note: `${data.records.projects.length} total in your workspace`, icon: BriefcaseBusiness, resource: 'projects' as ResourceKey },
-    { label: 'Open enquiries', value: activeLeads, note: `${data.records.leads.length} enquiries captured`, icon: Sparkles, resource: 'leads' as ResourceKey },
-    { label: 'Cash received', value: money(data.summary.cashReceived), note: `${openInvoices.length} invoices still open`, icon: Wallet, resource: 'invoices' as ResourceKey },
+    { label: 'Active projects', value: data.summary.activeProjects, note: `${data.summary.projectCount} total in your workspace`, icon: BriefcaseBusiness, resource: 'projects' as ResourceKey },
+    { label: 'Open enquiries', value: activeLeads, note: `${data.summary.leadCount} enquiries captured`, icon: Sparkles, resource: 'leads' as ResourceKey },
+    { label: 'Cash received', value: money(data.summary.cashReceived), note: `${data.summary.openInvoiceCount} invoices still open`, icon: Wallet, resource: 'invoices' as ResourceKey },
     { label: 'Open actions', value: data.summary.openTasks, note: 'Studio tasks to move forward', icon: Activity, resource: 'tasks' as ResourceKey },
   ]
   const recentProjects = data.records.projects.slice(0, 4)
@@ -179,9 +214,9 @@ function Overview({ data, activeLeads, openInvoices, nextSteps, onNavigate, onCr
     <div className="studio-scorecards">{cards.map(({ label, value, note, icon: Icon, resource }) => <button className="studio-scorecard" key={label} onClick={() => onNavigate(resource)}><div className="scorecard-top"><span>{label}</span><Icon size={18} /></div><strong>{value}</strong><small>{note}</small></button>)}</div>
     <div className="studio-overview-grid"><section className="studio-panel"><div className="studio-panel-heading"><div><span className="panel-kicker">DELIVERY</span><h2>Projects in motion</h2></div><button className="studio-text-link" onClick={() => onNavigate('projects')}>All projects <ArrowRight size={14} /></button></div>
       {recentProjects.length ? <div className="project-snapshot-list">{recentProjects.map((project) => <button key={project.id} className="project-snapshot" onClick={() => onNavigate('projects')}><span className="project-monogram">{project.name.slice(0, 2).toUpperCase()}</span><span className="project-snapshot-copy"><strong>{project.name}</strong><small>{project.propertyType || 'Interior project'}{project.neighborhood ? ` · ${project.neighborhood}` : ''}</small><span className="project-progress"><span style={{ width: `${Math.min(100, Math.max(0, project.progress))}%` }} /></span></span><span className="project-snapshot-status">{project.status.replaceAll('_', ' ')}</span></button>)}</div> : <EmptyBlock title="Your first project starts here" copy="Add the space, scope, and budget. Your delivery timeline can grow from there." onClick={() => onNavigate('projects')} action="Create a project" />}
-    </section><section className="studio-panel finance-panel"><div className="studio-panel-heading"><div><span className="panel-kicker">FINANCE</span><h2>Money in motion</h2></div><button className="panel-icon-button" aria-label="Open invoices" onClick={() => onNavigate('invoices')}><ArrowUpRight size={16} /></button></div><div className="finance-total"><strong>{money(data.summary.outstanding)}</strong><span>outstanding</span></div><div className="finance-split"><span>Received to date</span><strong>{money(data.summary.cashReceived)}</strong></div><div className="finance-split"><span>Tracked expenses</span><strong>{money(data.records.expenses.reduce((sum, expense) => sum + Number(expense.amount), 0))}</strong></div><button className="finance-action" onClick={() => onNavigate('invoices')}>Review studio finances <ArrowRight size={14} /></button></section>
+    </section><section className="studio-panel finance-panel"><div className="studio-panel-heading"><div><span className="panel-kicker">FINANCE</span><h2>Money in motion</h2></div><button className="panel-icon-button" aria-label="Open invoices" onClick={() => onNavigate('invoices')}><ArrowUpRight size={16} /></button></div><div className="finance-total"><strong>{money(data.summary.outstanding)}</strong><span>outstanding</span></div><div className="finance-split"><span>Received to date</span><strong>{money(data.summary.cashReceived)}</strong></div><div className="finance-split"><span>Tracked expenses</span><strong>{money(data.summary.expenseTotal)}</strong></div><button className="finance-action" onClick={() => onNavigate('invoices')}>Review studio finances <ArrowRight size={14} /></button></section>
       <section className="studio-panel action-panel"><div className="studio-panel-heading"><div><span className="panel-kicker">NEXT UP</span><h2>Studio actions</h2></div><button className="studio-text-link" onClick={() => onNavigate('tasks')}>Task list <ArrowRight size={14} /></button></div>{nextSteps.length ? <div className="next-step-list">{nextSteps.map((task) => <div className="next-step" key={task.id}><span className="task-dot" /><span><strong>{task.title}</strong><small>{task.dueAt ? `Due ${displayDate(task.dueAt)}` : task.priority}</small></span></div>)}</div> : <EmptyBlock title="A little room to plan" copy="Capture tasks so client promises and on-site details stay visible." onClick={() => onNavigate('tasks')} action="Add a task" />}</section>
-      <section className="studio-panel pulse-panel"><div className="studio-panel-heading"><div><span className="panel-kicker">GROWTH & CARE</span><h2>Business pulse</h2></div><Megaphone size={17} /></div><div className="pulse-metric"><span>Campaigns</span><strong>{data.records.campaigns.length}</strong></div><div className="pulse-metric"><span>Supplier partners</span><strong>{data.records.vendors.length}</strong></div><div className="pulse-metric"><span>Client feedback</span><strong>{data.records.feedback.length}</strong></div><button className="finance-action" onClick={() => onNavigate('campaigns')}>Open growth toolkit <ArrowRight size={14} /></button></section></div>
+      <section className="studio-panel pulse-panel"><div className="studio-panel-heading"><div><span className="panel-kicker">GROWTH & CARE</span><h2>Business pulse</h2></div><Megaphone size={17} /></div><div className="pulse-metric"><span>Campaigns</span><strong>{data.summary.campaignCount}</strong></div><div className="pulse-metric"><span>Supplier partners</span><strong>{data.summary.vendorCount}</strong></div><div className="pulse-metric"><span>Client feedback</span><strong>{data.summary.feedbackCount}</strong></div><button className="finance-action" onClick={() => onNavigate('campaigns')}>Open growth toolkit <ArrowRight size={14} /></button></section></div>
     <div className="studio-bottom-callout"><div className="callout-mark"><ArrowDownRight size={18} /></div><div><strong>Your numbers follow your records.</strong><span>Demo records are clearly marked; remove them before live business reporting.</span></div><button className="studio-text-link" onClick={() => onNavigate('leads')}>Capture an enquiry <ArrowRight size={14} /></button></div>
   </section>
 }

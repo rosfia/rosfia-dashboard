@@ -1,6 +1,7 @@
 'use client'
 
-import { useActionState, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useActionState, useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
+import dynamic from 'next/dynamic'
 import useSWR from 'swr'
 import { Activity, ArrowUpRight, Check, CircleAlert, CircleHelp, Copy, Database, Eye, Flag, Gauge, Link2, MousePointerClick, Plus, Radio, Search, ShieldCheck, Workflow, X } from 'lucide-react'
 import { addCompetitorObservation, addRoadmapItem, addTrackingEvent, saveTrackingIntegration, type GrowthActionState } from '@/app/actions/growth'
@@ -8,12 +9,18 @@ import { EDITABLE_TRACKING_STATUSES, TRACKING_EVENT_NAMES, trackingModules, type
 import { buildEventSnippet, eventCategories, eventGuides, type EventCategory } from '@/lib/event-library'
 import type { getGrowthSnapshot } from '@/lib/growth-data'
 import type { getStudioSnapshot } from '@/lib/studio-data'
-import { CompetitorBenchmarkLibrary, InteriorGrowthKpis } from '@/components/growth-analytics'
-import { GrowthReportStudio } from '@/components/growth-ga4-report'
-import { NinetyDayRoadmap } from '@/components/growth-playbooks'
-import { StudioAutomationPlaybook } from '@/components/studio-automation-playbook'
-import { GrowthPerformanceEngine } from '@/components/growth-performance-engine'
-import { UtmLinkBuilder } from '@/components/utm-link-builder'
+
+function GrowthTabLoading() {
+  return <div className="growth-tab-loading" role="status" aria-live="polite"><span /><span /><span /><span /></div>
+}
+
+const GrowthPerformanceEngine = dynamic(() => import('@/components/growth-performance-engine').then((module) => module.GrowthPerformanceEngine), { loading: GrowthTabLoading })
+const UtmLinkBuilder = dynamic(() => import('@/components/utm-link-builder').then((module) => module.UtmLinkBuilder), { loading: GrowthTabLoading })
+const CompetitorBenchmarkLibrary = dynamic(() => import('@/components/growth-analytics').then((module) => module.CompetitorBenchmarkLibrary), { loading: GrowthTabLoading })
+const InteriorGrowthKpis = dynamic(() => import('@/components/growth-analytics').then((module) => module.InteriorGrowthKpis), { loading: GrowthTabLoading })
+const GrowthReportStudio = dynamic(() => import('@/components/growth-ga4-report').then((module) => module.GrowthReportStudio), { loading: GrowthTabLoading })
+const NinetyDayRoadmap = dynamic(() => import('@/components/growth-playbooks').then((module) => module.NinetyDayRoadmap), { loading: GrowthTabLoading })
+const StudioAutomationPlaybook = dynamic(() => import('@/components/studio-automation-playbook').then((module) => module.StudioAutomationPlaybook), { loading: GrowthTabLoading })
 
 type GrowthSnapshot = Awaited<ReturnType<typeof getGrowthSnapshot>>
 type StudioSnapshot = Awaited<ReturnType<typeof getStudioSnapshot>>
@@ -33,6 +40,26 @@ const tabs = [
 type GrowthTab = (typeof tabs)[number]['key']
 type GrowthCreateType = 'events' | 'roadmap' | 'competitors'
 
+function GrowthTabs({ activeTab, onChange }: { activeTab: GrowthTab; onChange: (tab: GrowthTab) => void }) {
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const currentIndex = tabs.findIndex((tab) => tab.key === activeTab)
+    let nextIndex = currentIndex
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') nextIndex = (currentIndex + 1) % tabs.length
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') nextIndex = (currentIndex - 1 + tabs.length) % tabs.length
+    else if (event.key === 'Home') nextIndex = 0
+    else if (event.key === 'End') nextIndex = tabs.length - 1
+    if (nextIndex === currentIndex) return
+    event.preventDefault()
+    const nextTab = tabs[nextIndex].key
+    onChange(nextTab)
+    requestAnimationFrame(() => document.getElementById(`growth-tab-${nextTab}`)?.focus())
+  }
+
+  return <div className="growth-tabs" role="tablist" aria-label="Growth intelligence sections" onKeyDown={handleKeyDown}>
+    {tabs.map(({ key, label, icon: Icon }) => <button key={key} type="button" role="tab" id={`growth-tab-${key}`} aria-selected={activeTab === key} aria-controls={`growth-panel-${key}`} tabIndex={activeTab === key ? 0 : -1} className={activeTab === key ? 'is-active' : ''} onClick={() => onChange(key)}><Icon size={15} />{label}</button>)}
+  </div>
+}
+
 function statusLabel(status: TrackingStatus) {
   return status.toLowerCase().replaceAll('_', ' ')
 }
@@ -45,21 +72,39 @@ function getStatus(records: { integrationKey?: string; checkKey?: string; status
   return (records.find((record) => record[type] === key)?.status as TrackingStatus | undefined) ?? (type === 'integrationKey' ? 'NOT CONNECTED' : 'PENDING VALIDATION')
 }
 
-export function GrowthIntelligence({ studioData, onNavigate }: { studioData: StudioSnapshot; onNavigate: (section: 'leads' | 'projects' | 'quotes' | 'tasks' | 'vendors' | 'invoices' | 'feedback' | 'channelPosts') => void }) {
+export function GrowthIntelligence({ studioData, onNavigate, onLoadAnalyticsData }: { studioData: StudioSnapshot; onNavigate: (section: 'leads' | 'projects' | 'quotes' | 'tasks' | 'vendors' | 'invoices' | 'feedback' | 'channelPosts') => void; onLoadAnalyticsData: () => Promise<boolean> }) {
   const { data: growthData, error, isLoading, mutate } = useSWR<GrowthSnapshot>('/api/growth', async (url: string) => {
     const response = await fetch(url)
     if (!response.ok) throw new Error(response.status === 401 ? 'Your session expired. Sign in again to view Growth intelligence.' : 'Growth data is temporarily unavailable.')
     return await response.json() as GrowthSnapshot
   })
-  const [activeTab, setActiveTab] = useState('engine' as GrowthTab)
+  const [activeTab, setActiveTab] = useState('events' as GrowthTab)
   const [createOpen, setCreateOpen] = useState<GrowthCreateType | null>(null)
-  if (isLoading || !growthData && !error) return <section className="growth-view"><div className="growth-heading"><div><span className="studio-eyebrow"><span /> TRACKING &amp; ATTRIBUTION</span><h1>Growth intelligence</h1><p>Loading private tracking and attribution records only when you open Growth.</p></div></div><div className="growth-analysis-callout" role="status" aria-live="polite">Loading your Growth records…</div></section>
+  const [hasGrowthWorkspaceData, setHasGrowthWorkspaceData] = useState(false)
+  const [growthWorkspaceLoading, setGrowthWorkspaceLoading] = useState(false)
+  const [growthWorkspaceFailed, setGrowthWorkspaceFailed] = useState(false)
+
+  function handleTabChange(tab: GrowthTab) {
+    setActiveTab(tab)
+    const needsFullWorkspaceData = ['engine', 'setup', 'kpis', 'report', 'automation'].includes(tab)
+    if (!needsFullWorkspaceData || hasGrowthWorkspaceData || growthWorkspaceLoading) return
+    setGrowthWorkspaceLoading(true)
+    setGrowthWorkspaceFailed(false)
+    void onLoadAnalyticsData().then((loaded) => {
+      setHasGrowthWorkspaceData(loaded)
+      setGrowthWorkspaceFailed(!loaded)
+    }).catch(() => {
+      setGrowthWorkspaceFailed(true)
+    }).finally(() => setGrowthWorkspaceLoading(false))
+  }
+  if (isLoading || !growthData && !error) return <section className="growth-view"><div className="growth-heading"><div><span className="studio-eyebrow"><span /> TRACKING &amp; ATTRIBUTION</span><h1>Growth intelligence</h1><p>Preparing your workspace insights. You can choose a section while the private records load.</p></div><span className="growth-source-note"><Database size={15} /> Private to your workspace</span></div><div className="growth-summary growth-summary-loading" aria-hidden="true">{tabs.slice(0, 4).map(({ key }) => <div key={key}><span /><strong /><p /></div>)}</div><GrowthTabs activeTab={activeTab} onChange={handleTabChange} /><div className="growth-panel" role="tabpanel" id={`growth-panel-${activeTab}`} aria-labelledby={`growth-tab-${activeTab}`}><div className="growth-loading-message" role="status" aria-live="polite"><Database size={17} /><span>Loading your Growth records…</span></div><GrowthTabLoading /></div></section>
   if (error || !growthData) return <section className="growth-view"><div className="growth-heading"><div><span className="studio-eyebrow"><span /> TRACKING &amp; ATTRIBUTION</span><h1>Growth intelligence</h1><p>Could not load your private Growth records.</p></div></div><div className="growth-analysis-callout" role="alert"><span>{error instanceof Error ? error.message : 'Growth data is temporarily unavailable.'}</span><button className="growth-signal-action" type="button" onClick={() => void mutate()}>Try again</button></div></section>
   const data = { ...growthData, events: growthData.events.map((event) => ({ ...event, occurredAt: new Date(String(event.occurredAt)) })) }
   const liveCount = data.integrations.filter((item) => item.status === 'LIVE').length
   const manualCount = data.integrations.filter((item) => item.status === 'MANUAL').length
-  const openStudioTasks = studioData.records.tasks.filter((task) => task.status !== 'done').length
+  const openStudioTasks = studioData.summary.openTasks
   const workspaceSignals = [
+
     { label: 'Enquiries', value: studioData.records.leads.length.toLocaleString('en-BD'), context: 'Saved in your CRM' },
     { label: 'Campaign records', value: studioData.records.campaigns.length.toLocaleString('en-BD'), context: 'Owner-entered workspace data' },
     { label: 'Recorded events', value: data.events.length.toLocaleString('en-BD'), context: 'First-party event ledger' },
@@ -84,15 +129,10 @@ export function GrowthIntelligence({ studioData, onNavigate }: { studioData: Stu
         <div><span>Recent event records</span><strong>{data.events.length}</strong><p>{data.events.length === 100 ? 'Latest 100 events shown.' : 'No external events are implied.'}</p></div>
       </div>
 
-      <div className="growth-tabs" role="tablist" aria-label="Growth intelligence sections">
-        {tabs.map(({ key, label, icon: Icon }) => (
-          <button key={key} type="button" role="tab" id={`growth-tab-${key}`} aria-selected={activeTab === key} aria-controls={`growth-panel-${key}`} className={activeTab === key ? 'is-active' : ''} onClick={() => setActiveTab(key)}>
-            <Icon size={15} />{label}
-          </button>
-        ))}
-      </div>
+      <GrowthTabs activeTab={activeTab} onChange={handleTabChange} />
 
       <div className="growth-panel" role="tabpanel" id={`growth-panel-${activeTab}`} aria-labelledby={`growth-tab-${activeTab}`}>
+        {['engine', 'setup', 'kpis', 'report', 'automation'].includes(activeTab) && growthWorkspaceLoading ? <div className="growth-data-loading" role="status" aria-live="polite"><strong>Loading private workspace records</strong><span>We only fetch the full CRM and finance data when an analysis module needs it.</span><GrowthTabLoading /></div> : ['engine', 'setup', 'kpis', 'report', 'automation'].includes(activeTab) && growthWorkspaceFailed ? <div className="growth-analysis-callout" role="alert"><span>Could not load the records needed for this module.</span><button className="growth-signal-action" type="button" onClick={() => handleTabChange(activeTab)}>Try again</button></div> : <>
         {activeTab === 'engine' && <GrowthPerformanceEngine records={studioData.records} />}
         {activeTab === 'setup' && <>
           <div className="growth-panel-heading"><div><span className="panel-kicker">12 TRACKING MODULES</span><h2>Connection inventory</h2><p>Statuses are owner-managed until a platform can be verified in this app.</p></div><span className="growth-honesty"><CircleHelp size={14} /> No credentials stored here</span></div>
@@ -134,6 +174,7 @@ export function GrowthIntelligence({ studioData, onNavigate }: { studioData: Stu
         {activeTab === 'kpis' && <InteriorGrowthKpis records={studioData.records} />}
         {activeTab === 'report' && <GrowthReportStudio records={studioData.records} />}
         {activeTab === 'automation' && <StudioAutomationPlaybook />}
+        </>}
       </div>
 
       <div className="growth-guardrail"><CircleAlert size={16} /><p><strong>Data integrity rule:</strong> unconnected sources stay marked as not connected; workspace records are never presented as platform-verified performance.</p><ArrowUpRight size={15} /></div>
@@ -147,6 +188,8 @@ function EventLibrary() {
   const [query, setQuery] = useState('')
   const [expanded, setExpanded] = useState<string | null>('page_view')
   const [copied, setCopied] = useState<string | null>(null)
+  const [customSetupOpen, setCustomSetupOpen] = useState(false)
+  const [setupEventName, setSetupEventName] = useState('generate_lead')
   const visibleEvents = useMemo(() => eventGuides.filter((event) => {
     const matchesCategory = category === 'All categories' || event.category === category
     const matchesQuery = `${event.name} ${event.category} ${event.description} ${event.trigger}`.toLowerCase().includes(query.toLowerCase().trim())
@@ -162,7 +205,8 @@ function EventLibrary() {
   }
 
   return <section className="event-library" aria-labelledby="event-library-title">
-    <div className="event-library-heading"><div><h3 id="event-library-title">Event implementation library</h3><p>Choose a category, search an event, then expand it for its trigger and implementation notes.</p></div><span>{visibleEvents.length} events</span></div>
+    <div className="event-library-heading"><div><h3 id="event-library-title">Event implementation library</h3><p>Choose a category, search an event, then expand it for its trigger and implementation notes.</p></div><div className="event-library-heading-actions"><span>{visibleEvents.length} events</span><button className="studio-secondary-button" type="button" aria-expanded={customSetupOpen} aria-controls="custom-tag-setup" onClick={() => setCustomSetupOpen((open) => !open)}>{customSetupOpen ? 'Close setup' : 'Set up custom tag'}</button></div></div>
+    {customSetupOpen && <section className="custom-tag-setup" id="custom-tag-setup" aria-labelledby="custom-tag-title"><div className="custom-tag-setup-heading"><div><span className="growth-data-tag">GTM + GA4 · MANUAL CONFIGURATION</span><h4 id="custom-tag-title">Build a tag from an existing event</h4><p>This guide prepares the exact event and trigger names. It does not connect accounts or publish changes.</p></div><label>Event to wire<select value={setupEventName} onChange={(event) => setSetupEventName(event.target.value)}>{eventGuides.map((event) => <option key={event.name} value={event.name}>{event.name} · {event.category}</option>)}</select></label></div><div className="custom-tag-steps"><article><span>1</span><div><strong>Create the trigger in GTM</strong><p>Triggers → New → Custom Event. Set Event name to <code>{setupEventName}</code>, choose “Some Custom Events” only when you have a documented rule, and save as <code>CE · {setupEventName}</code>.</p></div></article><article><span>2</span><div><strong>Create the GA4 event tag</strong><p>Tags → New → Google Analytics: GA4 Event. Select your existing GA4 configuration, set Event Name to <code>{setupEventName}</code>, and attach <code>CE · {setupEventName}</code>. Map only the parameters listed on this event.</p></div></article><article><span>3</span><div><strong>Respect consent and data safety</strong><p>Require analytics consent before firing. Never pass names, email, phone, chat text, or other personal data; keep marketing tags gated by marketing consent separately.</p></div></article><article><span>4</span><div><strong>Test before publishing</strong><p>Use GTM Preview to confirm one event per accepted action, check GA4 DebugView and consent state, then publish only after the event and parameters match the ledger.</p></div></article></div><div className="custom-tag-setup-footer"><span><ShieldCheck size={15} /> No account access or live tracking is implied.</span><button type="button" className="studio-primary-button" onClick={() => { setCategory('All categories'); setQuery(''); setExpanded(setupEventName) }}>Open event details <ArrowUpRight size={14} /></button></div></section>}
     <div className="event-library-filters">
       <label className="sr-only" htmlFor="event-category-filter">Filter by event category</label>
       <select id="event-category-filter" value={category} onChange={(event) => setCategory(event.target.value as (typeof eventCategories)[number])}>

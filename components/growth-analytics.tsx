@@ -3,6 +3,8 @@
 import { useActionState, useMemo, useState } from 'react'
 import { updateProjectCostReview } from '@/app/actions/studio'
 import { ArrowRight, BarChart3, BookOpen, ExternalLink, MapPin, Search, TrendingUp } from 'lucide-react'
+import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts'
+import { ChartContainer, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
 import { competitorBenchmarks } from '@/lib/competitor-benchmarks'
 import type { getStudioSnapshot } from '@/lib/studio-data'
 
@@ -202,7 +204,11 @@ export function InteriorGrowthReport({ records }: Props) {
   </div>
 }
 
+const signalChartConfig = { count: { label: 'Records', color: 'var(--chart-1)' } } satisfies ChartConfig
+const demoSignalCounts = [3, 2, 1, 4, 1]
+
 export function GrowthSignals({ records, onNavigate }: { records: Records; onNavigate: (section: 'leads' | 'projects' | 'quotes' | 'tasks' | 'invoices') => void }) {
+  const [mode, setMode] = useState<'workspace' | 'demo'>('workspace')
   const now = Date.now()
   const sevenDaysFromNow = now + 7 * 24 * 60 * 60 * 1000
   const uncontacted = records.leads.filter((lead) => lead.status === 'new' && now - lead.createdAt.getTime() > 48 * 60 * 60 * 1000)
@@ -211,25 +217,32 @@ export function GrowthSignals({ records, onNavigate }: { records: Records; onNav
   const quotesExpiringSoon = records.quotes.filter((quote) => quote.status === 'sent' && quote.validUntil && new Date(`${quote.validUntil}T23:59:59`).getTime() >= now && new Date(`${quote.validUntil}T00:00:00`).getTime() <= sevenDaysFromNow)
   const overdueInvoices = records.invoices.filter((invoice) => invoice.status !== 'paid' && invoice.status !== 'cancelled' && Number(invoice.paidAmount) < Number(invoice.amount) && invoice.dueAt && new Date(`${invoice.dueAt}T23:59:59`).getTime() < now)
   const signals = [
-    { title: 'Uncontacted enquiries · 48h+', count: uncontacted.length, detail: 'New enquiries have waited over 48 hours. Check contact details, assign an owner, and log the next follow-up.', action: 'Review enquiries', section: 'leads' as const },
-    { title: 'Sent quotes expiring · 7 days', count: quotesExpiringSoon.length, detail: 'Sent quotes are nearing their validity date. Confirm scope with the client and record accept, revise, or decline.', action: 'Review quotes', section: 'quotes' as const },
-    { title: 'Overdue invoices with balance', count: overdueInvoices.length, detail: 'Invoices are past due with an unpaid balance. Verify the ledger, then arrange a respectful payment reminder.', action: 'Review invoices', section: 'invoices' as const },
-    { title: 'Overdue studio tasks', count: lateTasks.length, detail: 'Unfinished tasks are past due. Reassign or reschedule them and check whether a client or project is blocked.', action: 'Review tasks', section: 'tasks' as const },
-    { title: 'Projects past target handover', count: lateProjects.length, detail: 'Active projects passed their target handover date. Confirm the revised date with the client and update the project.', action: 'Review projects', section: 'projects' as const },
+    { title: 'Uncontacted enquiries · 48h+', chartLabel: 'Uncontacted enquiries', count: uncontacted.length, rule: 'Status is New and created more than 48 hours ago.', detail: 'Older new enquiries may be waiting for a first reply. Check the record and assign a human follow-up.', action: 'Review enquiries', section: 'leads' as const },
+    { title: 'Sent quotes expiring · 7 days', chartLabel: 'Quotes expiring', count: quotesExpiringSoon.length, rule: 'Status is Sent and the validity date falls within the next 7 days.', detail: 'Confirm scope and timing with the client, then record accept, revise, or decline.', action: 'Review quotes', section: 'quotes' as const },
+    { title: 'Overdue invoices with balance', chartLabel: 'Overdue invoices', count: overdueInvoices.length, rule: 'Due date has passed and paid amount is lower than invoice amount.', detail: 'Check the payment ledger before arranging a respectful payment reminder.', action: 'Review invoices', section: 'invoices' as const },
+    { title: 'Overdue studio tasks', chartLabel: 'Overdue tasks', count: lateTasks.length, rule: 'Task is not Done and its due date is before today.', detail: 'Reassign or reschedule the task and check whether a client or project is blocked.', action: 'Review tasks', section: 'tasks' as const },
+    { title: 'Projects past target handover', chartLabel: 'Late projects', count: lateProjects.length, rule: 'Project is Active and its target due date has passed.', detail: 'Confirm a revised date with the client and update the project record.', action: 'Review projects', section: 'projects' as const },
   ]
-  const signalsToReview = signals.filter((signal) => signal.count > 0).length
+  const displayedSignals = signals.map((signal, index) => ({ ...signal, count: mode === 'demo' ? demoSignalCounts[index] : signal.count }))
+  const signalsToReview = displayedSignals.filter((signal) => signal.count > 0).length
+  const chartRows = displayedSignals.map(({ chartLabel, count }) => ({ name: chartLabel, count }))
 
   return <div className="growth-analysis-stack">
-    <div className="growth-panel-heading"><div><span className="panel-kicker">RULE-BASED · NOT AI GENERATED</span><h2>Actionable growth signals</h2><p>Real workspace scenarios surface follow-up opportunities and delivery risks, using transparent rules—not guesses.</p></div><span className="growth-honesty"><TrendingUp size={14} /> {signalsToReview} of {signals.length} checks need review</span></div>
-    <div className="growth-analysis-grid">{signals.map((signal) => {
+    <div className="growth-panel-heading"><div><span className="panel-kicker">TRANSPARENT RULES · HUMAN REVIEW</span><h2>Actionable growth signals</h2><p>Live mode counts only matching records in your workspace. Switch to the labeled sample to see how the rules work.</p></div><span className="growth-honesty"><TrendingUp size={14} /> {signalsToReview} of {signals.length} checks need review</span></div>
+    <div className="growth-signal-toolbar" role="group" aria-label="Growth signal data mode"><button type="button" className={mode === 'workspace' ? 'is-active' : ''} aria-pressed={mode === 'workspace'} onClick={() => setMode('workspace')}>Workspace data</button><button type="button" className={mode === 'demo' ? 'is-active' : ''} aria-pressed={mode === 'demo'} onClick={() => setMode('demo')}>Demo sample</button><span>{mode === 'workspace' ? 'Private CRM records · latest loaded window' : 'Synthetic counts · not your records'}</span></div>
+    {mode === 'demo' && <div className="growth-analysis-callout"><BookOpen size={17} /><p><strong>Demo data only.</strong> Sample counts (3, 2, 1, 4, 1) are invented to demonstrate the rules. They do not describe Rofsia, customers, or real business performance and cannot open real records.</p></div>}
+    <section className="growth-signal-chart-card" aria-labelledby="growth-signal-chart-title"><div className="growth-signal-chart-heading"><div><h3 id="growth-signal-chart-title">Records matching each rule</h3><p>{mode === 'workspace' ? 'Counts from current private workspace records' : 'Illustrative sample counts for the five rules'}</p></div><span className="growth-honesty">{mode === 'workspace' ? 'LIVE WORKSPACE' : 'DEMO'}</span></div><ChartContainer config={signalChartConfig} className="growth-signal-chart"><BarChart data={chartRows} layout="vertical" margin={{ left: 8, right: 16 }}><CartesianGrid horizontal={false} stroke="var(--border)" /><XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} /><YAxis dataKey="name" type="category" width={145} tickLine={false} axisLine={false} /><Tooltip content={<ChartTooltipContent />} /><Bar dataKey="count" fill="var(--color-count)" radius={[0, 4, 4, 0]} /></BarChart></ChartContainer></section>
+    <div className="growth-analysis-grid">{displayedSignals.map((signal) => {
       const needsReview = signal.count > 0
       return <article className={`growth-analysis-card growth-signal-card ${needsReview ? 'is-actionable' : ''}`} key={signal.title}>
         <div className="growth-record-top"><span>{signal.title}</span><span>{needsReview ? 'NEEDS REVIEW' : 'NO MATCHES'}</span></div>
         <strong>{signal.count}</strong>
-        <p>{signal.detail}</p>
-        {needsReview && <button className="growth-signal-action" type="button" onClick={() => onNavigate(signal.section)}>{signal.action}<ArrowRight size={14} /></button>}
+        <div className="growth-signal-explanation"><span>Detection rule</span><p>{signal.rule}</p></div>
+        <div className="growth-signal-explanation"><span>Why it matters</span><p>{signal.detail}</p></div>
+        {mode === 'workspace' && needsReview && <button className="growth-signal-action" type="button" onClick={() => onNavigate(signal.section)}>{signal.action}<ArrowRight size={14} /></button>}
+        {mode === 'demo' && <span className="growth-signal-demo-note">Sample only · no record linked</span>}
       </article>
     })}</div>
-    <div className="growth-analysis-callout"><BookOpen size={17} /><p><strong>How to use these:</strong> open the matching workspace records, verify the details, then choose a human follow-up. No messages are sent automatically. Counts only cover the latest records loaded here, so “no matches” is not a whole-account guarantee.</p></div>
+    <div className="growth-analysis-callout"><BookOpen size={17} /><p><strong>How to use live signals:</strong> open matching records, verify details, and choose a human follow-up; nothing is sent automatically. Counts are based on at most the latest 100 records per module, so zero matches is not a whole-account guarantee. Demo mode is illustrative only.</p></div>
   </div>
 }

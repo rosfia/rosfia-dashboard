@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState, useMemo, useState, type ReactNode } from 'react'
+import useSWR from 'swr'
 import { Activity, ArrowUpRight, Check, CircleAlert, CircleHelp, ClipboardList, Copy, Database, Eye, Flag, Gauge, Lightbulb, Link2, MousePointerClick, Plus, Radio, Search, ShieldCheck, Workflow, X } from 'lucide-react'
 import { addCompetitorObservation, addOwnerDecision, addRoadmapItem, addTrackingEvent, saveTrackingIntegration, type GrowthActionState } from '@/app/actions/growth'
 import { EDITABLE_TRACKING_STATUSES, TRACKING_EVENT_NAMES, trackingModules, type TrackingStatus } from '@/lib/growth-catalog'
@@ -45,9 +46,18 @@ function getStatus(records: { integrationKey?: string; checkKey?: string; status
   return (records.find((record) => record[type] === key)?.status as TrackingStatus | undefined) ?? (type === 'integrationKey' ? 'NOT CONNECTED' : 'PENDING VALIDATION')
 }
 
-export function GrowthIntelligence({ data, studioData, onNavigate }: { data: GrowthSnapshot; studioData: StudioSnapshot; onNavigate: (section: 'leads' | 'projects' | 'quotes' | 'tasks' | 'vendors' | 'invoices' | 'feedback' | 'channelPosts') => void }) {
+export function GrowthIntelligence({ studioData, onNavigate }: { studioData: StudioSnapshot; onNavigate: (section: 'leads' | 'projects' | 'quotes' | 'tasks' | 'vendors' | 'invoices' | 'feedback' | 'channelPosts') => void }) {
+  const { data: growthData, error, isLoading, mutate } = useSWR<GrowthSnapshot>('/api/growth', async (url: string) => {
+    const response = await fetch(url)
+    if (!response.ok) throw new Error(response.status === 401 ? 'Your session expired. Sign in again to view Growth intelligence.' : 'Growth data is temporarily unavailable.')
+    const snapshot = await response.json() as GrowthSnapshot
+    return { ...snapshot, events: snapshot.events.map((event) => ({ ...event, occurredAt: new Date(String(event.occurredAt)) })) }
+  })
   const [activeTab, setActiveTab] = useState('setup' as GrowthTab)
   const [createOpen, setCreateOpen] = useState<GrowthCreateType | null>(null)
+  if (isLoading || !growthData && !error) return <section className="growth-view"><div className="growth-heading"><div><span className="studio-eyebrow"><span /> TRACKING &amp; ATTRIBUTION</span><h1>Growth intelligence</h1><p>Loading private tracking and attribution records only when you open Growth.</p></div></div><div className="growth-analysis-callout" role="status" aria-live="polite">Loading your Growth records…</div></section>
+  if (error || !growthData) return <section className="growth-view"><div className="growth-heading"><div><span className="studio-eyebrow"><span /> TRACKING &amp; ATTRIBUTION</span><h1>Growth intelligence</h1><p>Could not load your private Growth records.</p></div></div><div className="growth-analysis-callout" role="alert"><span>{error instanceof Error ? error.message : 'Growth data is temporarily unavailable.'}</span><button className="growth-signal-action" type="button" onClick={() => void mutate()}>Try again</button></div></section>
+  const data = growthData
   const liveCount = data.integrations.filter((item) => item.status === 'LIVE').length
   const manualCount = data.integrations.filter((item) => item.status === 'MANUAL').length
   const openStudioTasks = studioData.records.tasks.filter((task) => task.status !== 'done').length

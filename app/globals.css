@@ -939,6 +939,22 @@ h1, h2, h3, p { margin-top: 0; }
 .growth-analysis-callout { display: flex; align-items: flex-start; gap: 9px; padding: 11px 12px; border: 1px solid var(--border); border-radius: 7px; background: var(--secondary); color: var(--primary); }
 .growth-analysis-callout svg { flex: 0 0 auto; margin-top: 2px; }
 .growth-analysis-callout p { margin: 0; color: var(--foreground); font-size: 12px; line-height: 1.5; }
+.growth-signal-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.growth-signal-toolbar button { min-height: 34px; padding: 0 11px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--foreground); font: inherit; font-size: 12px; cursor: pointer; }
+.growth-signal-toolbar button.is-active { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
+.growth-signal-toolbar button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.growth-signal-toolbar > span { color: var(--muted-foreground); font-size: 12px; }
+.growth-signal-chart-card { min-width: 0; padding: 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+.growth-signal-chart-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.growth-signal-chart-heading h3 { margin: 0; font-size: 14px; }
+.growth-signal-chart-heading p { margin: 4px 0 0; color: var(--muted-foreground); font-size: 12px; }
+.growth-signal-chart { width: 100%; height: 250px; margin-top: 8px; }
+.growth-signal-chart .recharts-cartesian-axis-tick_text { fill: var(--muted-foreground); font-size: 10px; }
+.growth-signal-explanation { width: 100%; }
+.growth-signal-explanation span { color: var(--muted-foreground); font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; }
+.growth-signal-explanation p { margin: 3px 0 0; color: var(--foreground); font-size: 12px; line-height: 1.5; }
+.growth-signal-demo-note { color: var(--muted-foreground); font-size: 12px; }
+.growth-load-error { color: var(--destructive); }
 
 @media (max-width: 980px) {
   .growth-module-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

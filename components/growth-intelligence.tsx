@@ -1,10 +1,10 @@
 'use client'
 
-import { useActionState, useMemo, useState, type ReactNode } from 'react'
+import { useActionState, useEffect, useMemo, useState, type ReactNode } from 'react'
 import useSWR from 'swr'
 import { Activity, ArrowUpRight, Check, CircleAlert, CircleHelp, ClipboardList, Copy, Database, Eye, Flag, Gauge, Lightbulb, Link2, MousePointerClick, Plus, Radio, Search, ShieldCheck, Workflow, X } from 'lucide-react'
-import { addCompetitorObservation, addOwnerDecision, addRoadmapItem, addTrackingEvent, saveTrackingIntegration, type GrowthActionState } from '@/app/actions/growth'
-import { EDITABLE_TRACKING_STATUSES, TRACKING_EVENT_NAMES, trackingModules, type TrackingStatus } from '@/lib/growth-catalog'
+import { addCompetitorObservation, addOwnerDecision, addRoadmapItem, addTrackingEvent, saveTrackingCheck, saveTrackingIntegration, type GrowthActionState } from '@/app/actions/growth'
+import { EDITABLE_TRACKING_STATUSES, TRACKING_EVENT_NAMES, trackingChecks, trackingModules, type TrackingStatus } from '@/lib/growth-catalog'
 import { buildEventSnippet, eventCategories, eventGuides, type EventCategory } from '@/lib/event-library'
 import type { getGrowthSnapshot } from '@/lib/growth-data'
 import type { getStudioSnapshot } from '@/lib/studio-data'
@@ -20,6 +20,7 @@ type IntegrationRecord = GrowthSnapshot['integrations'][number]
 
 const tabs = [
   { key: 'setup', label: 'Tracking setup', icon: Radio },
+  { key: 'checks', label: 'Tracking QA', icon: ShieldCheck },
   { key: 'workflows', label: 'Studio workflows', icon: ClipboardList },
   { key: 'events', label: 'Event ledger', icon: Activity },
   { key: 'roadmap', label: '90-day roadmap', icon: Flag },
@@ -108,6 +109,12 @@ export function GrowthIntelligence({ studioData, onNavigate }: { studioData: Stu
           </section>
           <div className="growth-module-grid">
             {trackingModules.map((module, index) => <IntegrationCard key={module.key} module={module} status={getStatus(data.integrations, module.key, 'integrationKey')} record={data.integrations.find((item) => item.integrationKey === module.key)} index={index} />)}
+          </div>
+        </>}
+        {activeTab === 'checks' && <>
+          <div className="growth-panel-heading"><div><span className="panel-kicker">12 VALIDATION CHECKS</span><h2>Tracking QA &amp; diagnostics</h2><p>Record only checks you have actually performed. Manual notes are private to your workspace; no platform is probed automatically.</p></div><span className="growth-honesty"><ShieldCheck size={14} /> {data.checks.filter((check) => check.status === 'MANUAL').length} manually checked</span></div>
+          <div className="growth-check-grid">
+            {trackingChecks.map((check) => <TrackingCheckCard key={check.key} check={check} record={data.checks.find((item) => item.checkKey === check.key)} onSaved={mutate} />)}
           </div>
         </>}
         {activeTab === 'workflows' && <StudioWorkflowHub records={studioData.records} onNavigate={onNavigate} />}
@@ -206,6 +213,31 @@ function EventLibrary() {
       {!visibleEvents.length && <div className="growth-empty"><Search size={18} /><strong>No matching events</strong><span>Try a different category or search phrase.</span></div>}
     </div>
   </section>
+}
+
+function TrackingCheckCard({ check, record, onSaved }: { check: (typeof trackingChecks)[number]; record?: GrowthSnapshot['checks'][number]; onSaved: () => Promise<GrowthSnapshot | undefined> }) {
+  const [state, formAction, pending] = useActionState(saveTrackingCheck, null)
+  const status = (record?.status as TrackingStatus | undefined) ?? 'PENDING VALIDATION'
+  useEffect(() => {
+    if (state?.ok) void onSaved()
+  }, [state, onSaved])
+  return <article className="growth-check-card">
+    <div className="growth-module-top"><strong>{check.label}</strong><span className={statusClass(status)}>{statusLabel(status)}</span></div>
+    <p>{check.detail}</p>
+    {record?.checkedAt && <small className="growth-verified-at">Last manually checked {record.checkedAt.toLocaleDateString()}</small>}
+    <form action={formAction} className="growth-check-form">
+      <input type="hidden" name="checkKey" value={check.key} />
+      <label className="sr-only" htmlFor={`check-status-${check.key}`}>Status for {check.label}</label>
+      <select id={`check-status-${check.key}`} name="status" defaultValue={status} disabled={pending}>
+        <option value="LIVE" disabled>LIVE · verified only</option>
+        {EDITABLE_TRACKING_STATUSES.map((option) => <option key={option} value={option}>{statusLabel(option)}</option>)}
+      </select>
+      <label className="sr-only" htmlFor={`check-note-${check.key}`}>Manual validation note for {check.label}</label>
+      <input id={`check-note-${check.key}`} name="note" defaultValue={record?.note ?? ''} maxLength={800} placeholder="Required for manual check" disabled={pending} />
+      <button type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save check'}</button>
+    </form>
+    {state?.error && <p className="growth-form-error" role="alert">{state.error}</p>}{state?.ok && <p className="growth-form-success" role="status">{state.message}</p>}
+  </article>
 }
 
 function IntegrationCard({ module, status, record, index }: { module: (typeof trackingModules)[number]; status: TrackingStatus; record?: IntegrationRecord; index: number }) {

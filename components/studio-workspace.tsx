@@ -1,8 +1,13 @@
 'use client'
 
 import { useActionState, useMemo, useState } from 'react'
+import dynamic from 'next/dynamic'
 import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, BriefcaseBusiness, CalendarDays, Check, ChevronDown, CircleHelp, ClipboardList, FileText, HandCoins, LayoutDashboard, Menu, Megaphone, MessageSquareText, PackageCheck, Plus, Search, Sparkles, Users, Wallet, X } from 'lucide-react'
-import { GrowthIntelligence } from '@/components/growth-intelligence'
+
+const GrowthIntelligence = dynamic(
+  () => import('@/components/growth-intelligence').then((module) => module.GrowthIntelligence),
+  { loading: () => <section className="records-view" aria-live="polite">Opening growth intelligence…</section> },
+)
 import { createStudioRecord, recordInvoicePayment, seedStudioDemoRecords, updateStudioStatus, type StudioResource } from '@/app/actions/studio'
 import { authClient } from '@/lib/auth/client'
 import type { getStudioSnapshot } from '@/lib/studio-data'

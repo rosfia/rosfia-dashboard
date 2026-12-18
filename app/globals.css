@@ -910,6 +910,14 @@ h1, h2, h3, p { margin-top: 0; }
 .growth-analysis-table tbody tr:last-child th, .growth-analysis-table tbody tr:last-child td { border-bottom: 0; }
 .growth-analysis-table tbody th { min-width: 140px; font-weight: 600; }
 .growth-analysis-table td { color: var(--muted-foreground); }
+.growth-cost-review { display: flex; min-width: 180px; flex-direction: column; align-items: flex-start; gap: 6px; }
+.growth-cost-review form { margin: 0; }
+.growth-cost-review-button { display: inline-flex; align-items: center; justify-content: center; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--secondary); color: var(--secondary-foreground); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.growth-cost-review-button.is-confirmed { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
+.growth-cost-review-button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.growth-cost-review-button:disabled { opacity: .6; cursor: wait; }
+.growth-cost-review-state { color: var(--muted-foreground); font-size: 14px; line-height: 1.4; }
+.growth-cost-review-error { color: var(--destructive); font-size: 14px; line-height: 1.4; }
 .growth-subheading { margin: 8px 0 -3px; }
 .growth-analysis-footnote, .growth-analysis-muted { margin: 0; color: var(--muted-foreground); font-size: 12px; line-height: 1.5; }
 .growth-analysis-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

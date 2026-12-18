@@ -1,6 +1,7 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useActionState, useMemo, useState } from 'react'
+import { updateProjectCostReview } from '@/app/actions/studio'
 import { BarChart3, BookOpen, ExternalLink, MapPin, Search, TrendingUp } from 'lucide-react'
 import { competitorBenchmarks } from '@/lib/competitor-benchmarks'
 import type { getStudioSnapshot } from '@/lib/studio-data'
@@ -18,6 +19,25 @@ function money(value: number) {
 
 function rate(numerator: number, denominator: number) {
   return denominator ? `${((numerator / denominator) * 100).toFixed(1)}%` : '—'
+}
+
+function ProjectCostReviewControl({ projectId, projectName, confirmedAt }: { projectId: string; projectName: string; confirmedAt: Date | null }) {
+  const [state, formAction, pending] = useActionState(updateProjectCostReview, null)
+  const nextValue = confirmedAt ? 'false' : 'true'
+
+  return <div className="growth-cost-review">
+    <form action={formAction}>
+      <input type="hidden" name="projectId" value={projectId} />
+      <input type="hidden" name="confirmed" value={nextValue} />
+      <button className={`growth-cost-review-button${confirmedAt ? ' is-confirmed' : ''}`} type="submit" disabled={pending} aria-label={`${confirmedAt ? 'Reopen cost review for' : 'Confirm all project costs are recorded for'} ${projectName}`}>
+        {pending ? 'Saving…' : confirmedAt ? 'Reopen review' : 'Confirm all costs recorded'}
+      </button>
+    </form>
+    <span className="growth-cost-review-state" role="status">
+      {confirmedAt ? `Confirmed ${new Intl.DateTimeFormat('en-BD', { dateStyle: 'medium' }).format(confirmedAt)} · new linked costs reset this` : 'Not confirmed · verify every project cost first'}
+    </span>
+    {state?.error && <span className="growth-cost-review-error" role="alert">{state.error}</span>}
+  </div>
 }
 
 function groupBy<T>(items: T[], keyFor: (item: T) => string) {
@@ -47,7 +67,8 @@ export function InteriorGrowthKpis({ records }: Props) {
     const linkedExpenses = records.expenses.filter((expense) => expense.projectId === project.id)
     const invoicedRevenue = linkedInvoices.reduce((sum, invoice) => sum + Number(invoice.amount || 0), 0)
     const directCosts = linkedExpenses.reduce((sum, expense) => sum + Number(expense.amount || 0), 0)
-    const hasPairedAmounts = invoicedRevenue > 0 && directCosts > 0
+    const costsConfirmed = project.costsConfirmedAt !== null
+    const hasPairedAmounts = invoicedRevenue > 0 && (directCosts > 0 || costsConfirmed)
     const grossProfit = hasPairedAmounts ? invoicedRevenue - directCosts : null
     return {
       project,
@@ -55,7 +76,7 @@ export function InteriorGrowthKpis({ records }: Props) {
       directCosts,
       grossProfit,
       grossMargin: grossProfit === null ? null : (grossProfit / invoicedRevenue) * 100,
-      dataStatus: invoicedRevenue <= 0 ? 'Invoice data missing' : directCosts <= 0 ? 'Project-linked cost missing' : 'Provisional · reconcile all costs',
+      dataStatus: invoicedRevenue <= 0 ? 'Invoice data missing' : costsConfirmed ? 'Costs confirmed' : directCosts > 0 ? 'Estimate · confirm all costs' : 'Costs not recorded',
     }
   })
   const projectsWithMarginData = projectMarginRows.filter((row) => row.grossMargin !== null).length
@@ -85,8 +106,8 @@ export function InteriorGrowthKpis({ records }: Props) {
     </div>
     <section className="growth-report-card" aria-labelledby="project-margin-title">
       <div className="growth-panel-heading growth-subheading"><div><span className="panel-kicker">PROJECT ECONOMICS</span><h3 id="project-margin-title">Project margin tracker</h3><p>প্রতি project-এর billed amount ও সেই project-এ যুক্ত খরচ মিলিয়ে provisional gross profit এবং margin দেখুন।</p></div><span className="growth-honesty">{projectsWithMarginData}/{projectMarginRows.length} with paired data</span></div>
-      {projectMarginRows.length ? <div className="growth-analysis-table-wrap"><table className="growth-analysis-table"><caption className="sr-only">Project-by-project recorded revenue, costs and provisional margin</caption><thead><tr><th scope="col">Project</th><th scope="col">Invoiced revenue</th><th scope="col">Linked costs</th><th scope="col">Recorded gross profit</th><th scope="col">Recorded margin</th><th scope="col">Data status</th></tr></thead><tbody>{projectMarginRows.map((row) => <tr key={row.project.id}><th scope="row">{row.project.name}</th><td>{row.invoicedRevenue > 0 ? money(row.invoicedRevenue) : '—'}</td><td>{row.directCosts > 0 ? money(row.directCosts) : 'No linked costs'}</td><td>{row.grossProfit === null ? '—' : money(row.grossProfit)}</td><td>{row.grossMargin === null ? '—' : `${row.grossMargin.toFixed(1)}%`}</td><td>{row.dataStatus}</td></tr>)}</tbody></table></div> : <div className="growth-empty"><strong>No projects to track yet</strong><span>Create a project, then link its invoices and direct expenses to see a margin estimate.</span></div>}
-      <p className="growth-analysis-footnote">{marginInputWindowLimited ? 'The invoice or expense list has reached its 100-record limit; these project totals may be incomplete.' : 'Only loaded invoice and expense records are included.'} A missing linked cost is shown as unavailable, never as 100% margin. Reconcile all direct costs before treating a provisional figure as final.</p>
+      {projectMarginRows.length ? <div className="growth-analysis-table-wrap"><table className="growth-analysis-table"><caption className="sr-only">Project-by-project recorded revenue, costs and provisional margin</caption><thead><tr><th scope="col">Project</th><th scope="col">Invoiced revenue</th><th scope="col">Linked costs</th><th scope="col">Recorded gross profit</th><th scope="col">Recorded margin</th><th scope="col">Cost completeness</th><th scope="col">Data status</th></tr></thead><tbody>{projectMarginRows.map((row) => <tr key={row.project.id}><th scope="row">{row.project.name}</th><td>{row.invoicedRevenue > 0 ? money(row.invoicedRevenue) : '—'}</td><td>{row.directCosts > 0 || row.project.costsConfirmedAt ? money(row.directCosts) : 'No linked costs'}</td><td>{row.grossProfit === null ? '—' : money(row.grossProfit)}</td><td>{row.grossMargin === null ? '—' : `${row.grossMargin.toFixed(1)}%`}</td><td><ProjectCostReviewControl projectId={row.project.id} projectName={row.project.name} confirmedAt={row.project.costsConfirmedAt} /></td><td>{row.dataStatus}</td></tr>)}</tbody></table></div> : <div className="growth-empty"><strong>No projects to track yet</strong><span>Create a project, then link its invoices and direct expenses to see a margin estimate.</span></div>}
+      <p className="growth-analysis-footnote">{marginInputWindowLimited ? 'The project, invoice, or expense list has reached its 100-record limit; these totals may be incomplete.' : 'Only loaded project, invoice, and expense records are included.'} An unconfirmed missing cost is unavailable, never assumed to be zero; confirming records a deliberate zero-cost project when applicable. Adding a new project-linked expense clears its confirmation.</p>
     </section>
     <p className="growth-analysis-footnote">লিড, project, quote, invoice ও feedback—সব value সাম্প্রতিক সীমিত record window-এর ওপর নির্ভরশীল। On-time handover এখনো মাপা যায় না, কারণ actual completion date সংরক্ষিত নেই।</p>
   </div>

@@ -45,6 +45,7 @@ export const projects = pgTable('projects', {
   startDate: date('start_date'),
   dueDate: date('due_date'),
   notes: text('notes'),
+  costsConfirmedAt: timestamp('costs_confirmed_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })

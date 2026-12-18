@@ -228,7 +228,10 @@ export async function createStudioRecord(_previous: StudioActionState, formData:
         const vendorId = readUuid(formData, 'vendorId')
         await assertOwnedReferences(userId, { projectId, vendorId })
         const description = readText(formData, 'description', { required: true, max: 180 })!
-        await db.insert(expenses).values({ userId, projectId, vendorId, category: readText(formData, 'category', { required: true, max: 80 })!, description, amount: readMoney(formData, 'amount', true), spentAt: readDate(formData, 'spentAt'), billable: formData.get('billable') === 'on' })
+        await db.transaction(async (tx) => {
+          await tx.insert(expenses).values({ userId, projectId, vendorId, category: readText(formData, 'category', { required: true, max: 80 })!, description, amount: readMoney(formData, 'amount', true), spentAt: readDate(formData, 'spentAt'), billable: formData.get('billable') === 'on' })
+          if (projectId) await tx.update(projects).set({ costsConfirmedAt: null, updatedAt: new Date() }).where(and(eq(projects.id, projectId), eq(projects.userId, userId)))
+        })
         break
       }
       case 'campaigns': {
@@ -303,6 +306,26 @@ export async function recordInvoicePayment(_previous: StudioActionState, formDat
   } catch (error) {
     console.error('[v0] Invoice payment recording failed:', error instanceof Error ? error.message : 'Unknown error')
     return { error: error instanceof Error && error.message !== 'Unauthorized' ? error.message : 'Could not record this payment.' }
+  }
+}
+
+export async function updateProjectCostReview(_previous: StudioActionState, formData: FormData): Promise<StudioActionState> {
+  const userId = await requireUserId()
+  try {
+    const projectId = readUuid(formData, 'projectId')
+    const confirmedValue = readText(formData, 'confirmed', { required: true, max: 5 })
+    if (!projectId || !['true', 'false'].includes(confirmedValue || '')) throw new Error('Invalid project cost confirmation')
+    const costsConfirmedAt = confirmedValue === 'true' ? new Date() : null
+    const [updatedProject] = await db.update(projects)
+      .set({ costsConfirmedAt, updatedAt: new Date() })
+      .where(and(eq(projects.id, projectId), eq(projects.userId, userId)))
+      .returning({ id: projects.id })
+    if (!updatedProject) throw new Error('Project not found')
+    revalidatePath('/')
+    return { ok: true, message: costsConfirmedAt ? 'Project costs confirmed.' : 'Cost review reopened.' }
+  } catch (error) {
+    console.error('[v0] Project cost review update failed:', error instanceof Error ? error.message : 'Unknown error')
+    return { error: error instanceof Error && error.message !== 'Unauthorized' ? error.message : 'Could not update this project.' }
   }
 }
 

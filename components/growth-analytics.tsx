@@ -29,44 +29,43 @@ function groupBy<T>(items: T[], keyFor: (item: T) => string) {
   return [...groups.entries()].sort((a, b) => b[1].length - a[1].length)
 }
 
-export function ChannelKpis({ records }: Props) {
+export function InteriorGrowthKpis({ records }: Props) {
   const leads = records.leads
-  const channels = groupBy(leads, (lead) => lead.source)
   const qualified = leads.filter((lead) => qualifiedStages.includes(lead.status)).length
-  const closed = leads.filter((lead) => lead.status === 'won').length
-  const invoiced = records.invoices.reduce((sum, invoice) => sum + Number(invoice.amount || 0), 0)
-  const collected = records.payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0)
-  const outstanding = records.invoices.reduce((sum, invoice) => sum + Math.max(0, Number(invoice.amount || 0) - Number(invoice.paidAmount || 0)), 0)
-  const campaignSpend = records.campaigns.reduce((sum, campaign) => sum + Number(campaign.spend || 0), 0)
+  const consultationStages = ['consultation_booked', 'site_visit', 'measurement', 'quotation_sent', 'proposal', 'negotiation', 'won']
+  const consultationOrLater = leads.filter((lead) => consultationStages.includes(lead.status)).length
+  const won = leads.filter((lead) => lead.status === 'won').length
+  const sentQuotes = records.quotes.filter((quote) => quote.status !== 'draft').length
+  const acceptedQuotes = records.quotes.filter((quote) => quote.status === 'accepted').length
+  const budgetedProjects = records.projects.map((project) => Number(project.budget)).filter((budget) => Number.isFinite(budget) && budget > 0)
+  const averageProjectBudget = budgetedProjects.length ? budgetedProjects.reduce((sum, budget) => sum + budget, 0) / budgetedProjects.length : null
+  const invoiceTotal = records.invoices.reduce((sum, invoice) => sum + Number(invoice.amount || 0), 0)
+  const invoicePaid = records.invoices.reduce((sum, invoice) => sum + Number(invoice.paidAmount || 0), 0)
+  const feedbackAverage = records.feedback.length ? records.feedback.reduce((sum, item) => sum + Number(item.rating || 0), 0) / records.feedback.length : null
+  const kpis = [
+    { area: 'SALES PIPELINE', name: 'Qualified enquiry rate', current: rate(qualified, leads.length), meaning: 'মোট enquiry-এর মধ্যে কতটি service area, কাজের scope, budget ও timeline অনুযায়ী উপযুক্ত।', formula: 'Qualified বা পরের CRM stage ÷ loaded enquiries.', action: 'প্রথম ৩০ দিনের baseline নিন; এরপর fit checklist ও response quality উন্নত করে নিজের ৯০ দিনের লক্ষ্য ঠিক করুন।' },
+    { area: 'SALES PIPELINE', name: 'Consultation / site-visit rate', current: rate(consultationOrLater, leads.length), meaning: 'কত enquiry বাস্তব consultation, measurement বা quotation পর্যায়ে এগিয়েছে—শুধু form fill নয়।', formula: 'Consultation/visit বা পরের stage-এ থাকা enquiry ÷ loaded enquiries.', action: 'যেখানে enquiry থেমে আছে তা দেখুন; confirmed consultation, site access ও measurement details দ্রুত নথিভুক্ত করুন।' },
+    { area: 'SALES PIPELINE', name: 'Quote acceptance rate', current: rate(acceptedQuotes, sentQuotes), meaning: 'পাঠানো quotation-এর কত অংশ client গ্রহণ করেছে; proposal-এর scope ও price clarity যাচাই করতে সাহায্য করে।', formula: 'Accepted quotes ÷ non-draft quotes.', action: 'প্রথমে baseline তৈরি করুন; তারপর scope, exclusions, material options, payment milestones এবং follow-up-এর মান উন্নত করুন।' },
+    { area: 'SALES PIPELINE', name: 'Enquiry-to-won rate', current: rate(won, leads.length), meaning: 'CRM-এ থাকা enquiry-এর কতটি confirmed project-এ পরিণত হয়েছে।', formula: 'Won enquiries ÷ loaded enquiries.', action: 'Won ও lost কাজের service type, area, budget এবং client decision কারণ মাসে একবার পর্যালোচনা করুন।' },
+    { area: 'PROJECT ECONOMICS', name: 'Average recorded project budget', current: averageProjectBudget === null ? '—' : money(averageProjectBudget), meaning: 'যেসব project-এ budget লেখা আছে, সেগুলোর গড় পরিকল্পিত budget—এটি collected revenue নয়।', formula: 'Budget-সহ project-এর মোট recorded budget ÷ ঐ project-এর সংখ্যা.', action: 'Design fee, materials, labour ও installation আলাদা করে দেখুন; শুধু বড় budget নয়, বাস্তবসম্মত scope-সহ উপযুক্ত project-কে অগ্রাধিকার দিন।' },
+    { area: 'CASH FLOW', name: 'Invoice collection rate', current: rate(invoicePaid, invoiceTotal), meaning: 'তৈরি করা invoice-এর কত টাকার payment ledger-এ recorded হয়েছে।', formula: 'Loaded invoices-এ paid amount-এর যোগফল ÷ invoice amount-এর যোগফল.', action: 'চুক্তির milestone অনুযায়ী invoice দিন; বকেয়া ও due date সাপ্তাহিক review করে collection follow-up করুন।' },
+    { area: 'CLIENT EXPERIENCE', name: 'Client satisfaction rating', current: feedbackAverage === null ? '—' : `${feedbackAverage.toFixed(1)} / 5`, meaning: 'সম্পন্ন কাজের client feedback থেকে গড় rating; handover experience ও referral readiness বুঝতে সহায়তা করে।', formula: 'Loaded feedback rating-এর গড়; পাশে feedback count দেখানো হয়েছে.', action: 'Handover-এর পর নিয়মিত feedback চান; সমস্যা থাকলে testimonial চাওয়ার আগে সমাধান করুন।' },
+    { area: 'PROJECT ECONOMICS', name: 'Project gross margin', current: 'Not measured', meaning: 'প্রতি project-এ signed revenue থেকে direct material, labour, transport ও subcontractor cost বাদ দিলে যা থাকে।', formula: '(Project revenue − verified direct costs) ÷ project revenue.', action: 'সব project expense project record-এর সঙ্গে link ও reconcile করুন; তারপর owner-defined minimum margin স্থির করুন।' },
+    { area: 'PROJECT DELIVERY', name: 'On-time handover rate', current: 'Not measured', meaning: 'যে project-গুলো agreed handover date-এর মধ্যে শেষ হয়েছে তার অনুপাত।', formula: 'Due date-এর মধ্যে complete project ÷ due হওয়া project.', action: 'Agreed due date-এর সঙ্গে actual completion date সংরক্ষণ শুরু করুন; প্রথম ৩০ দিনের baseline-এর পর বাস্তবসম্মত target নিন।' },
+  ]
 
   return <div className="growth-analysis-stack">
-    <div className="growth-panel-heading"><div><span className="panel-kicker">OWNER-ENTERED ATTRIBUTION</span><h2>Channel performance</h2><p>Actual CRM records only. Source and campaign values are manually entered, not synced or independently verified.</p></div><span className="growth-honesty"><BarChart3 size={14} /> {leads.length} loaded enquiries</span></div>
-    <div className="growth-analysis-grid">
-      {channels.length ? channels.map(([channel, items]) => {
-        const qualifiedCount = items.filter((lead) => qualifiedStages.includes(lead.status)).length
-        const wonValue = items.filter((lead) => lead.status === 'won').reduce((sum, lead) => sum + Number(lead.estimatedValue || 0), 0)
-        return <article className="growth-analysis-card" key={channel}><div className="growth-record-top"><span>{channel}</span><span>MANUAL</span></div><strong>{items.length} <small>enquiries</small></strong><p>{qualifiedCount} qualified · {rate(qualifiedCount, items.length)} qualification rate</p><p>{items.filter((lead) => lead.status === 'won').length} won · {money(wonValue)} estimated value</p></article>
-      }) : <div className="growth-empty"><BarChart3 size={18} /><strong>No lead attribution yet</strong><span>Add source details to enquiries to compare channels.</span></div>}
+    <div className="growth-panel-heading"><div><span className="panel-kicker">INTERIOR BUSINESS · KPI STRATEGY</span><h2>Growth KPIs that guide decisions</h2><p>প্রতিটি KPI-এর বর্তমান reading, অর্থ, হিসাব ও পরবর্তী business action এক জায়গায় দেখুন।</p></div><span className="growth-honesty"><BookOpen size={14} /> Workspace records</span></div>
+    <div className="growth-analysis-callout"><BookOpen size={17} /><p><strong>লক্ষ্য নির্ধারণের নিয়ম:</strong> বর্তমান value সর্বশেষ loaded workspace record থেকে আসে। আগে ৩০ দিনের baseline নিন, তারপর team capacity ও project economics অনুযায়ী ৯০ দিনের target ঠিক করুন—এগুলো কোনো industry benchmark নয়।</p></div>
+    <div className="growth-kpi-grid" aria-label="Interior business growth KPI guide">
+      {kpis.map((kpi) => <article className="growth-kpi-card" key={kpi.name}>
+        <div className="growth-kpi-top"><div><span className="growth-kpi-area">{kpi.area}</span><h3>{kpi.name}</h3></div><strong>{kpi.current}</strong></div>
+        <div className="growth-kpi-detail"><strong>কী বোঝায়</strong><p>{kpi.meaning}</p></div>
+        <div className="growth-kpi-detail"><strong>হিসাব</strong><p>{kpi.formula}{kpi.name === 'Client satisfaction rating' && records.feedback.length > 0 ? ` · ${records.feedback.length}টি feedback` : ''}</p></div>
+        <div className="growth-kpi-action"><strong>Growth action</strong><p>{kpi.action}</p></div>
+      </article>)}
     </div>
-    <div className="growth-panel-heading growth-subheading"><div><span className="panel-kicker">CAMPAIGN MATCHING</span><h2>Campaign attribution</h2><p>Campaign text must match exactly; matched enquiries are not proof of causal impact.</p></div></div>
-    {records.campaigns.length ? <div className="growth-analysis-table-wrap"><table className="growth-analysis-table"><thead><tr><th>Campaign</th><th>Channel</th><th>Spend</th><th>Matched leads</th><th>Cost / matched lead</th></tr></thead><tbody>{records.campaigns.map((campaign) => {
-      const matched = leads.filter((lead) => lead.campaign?.trim().toLowerCase() === campaign.name.trim().toLowerCase())
-      const spend = Number(campaign.spend || 0)
-      return <tr key={campaign.id}><th scope="row">{campaign.name}</th><td>{campaign.channel}</td><td>{money(spend)}</td><td>{matched.length}</td><td>{matched.length && spend ? money(spend / matched.length) : 'Unavailable'}</td></tr>
-    })}</tbody></table></div> : <div className="growth-empty"><strong>No campaigns recorded</strong><span>Log campaign spend in Campaigns before comparing cost per enquiry.</span></div>}
-    <div className="growth-panel-heading growth-subheading"><div><span className="panel-kicker">KPI DICTIONARY</span><h2>What each number means</h2><p>Current values are calculated from the latest loaded records; unavailable values are deliberately not estimated.</p></div><span className="growth-honesty"><BookOpen size={14} /> Owner reporting</span></div>
-    <div className="growth-analysis-table-wrap"><table className="growth-analysis-table"><thead><tr><th>KPI</th><th>Definition</th><th>Current value</th><th>Source / limitation</th></tr></thead><tbody>
-      <tr><th scope="row">Invoiced amount</th><td>Sum of loaded invoice amounts</td><td>{money(invoiced)}</td><td>Internal invoices · latest 100</td></tr>
-      <tr><th scope="row">Collected cash</th><td>Sum of payment ledger entries</td><td>{money(collected)}</td><td>Internal payments · latest 500</td></tr>
-      <tr><th scope="row">Outstanding receivables</th><td>Invoice amount less paid amount, floored at zero</td><td>{money(outstanding)}</td><td>Internal invoices · latest 100</td></tr>
-      <tr><th scope="row">Campaign spend</th><td>Owner-entered spend total</td><td>{money(campaignSpend)}</td><td>Campaign records · latest 100</td></tr>
-      <tr><th scope="row">Lead qualification rate</th><td>Qualified-or-later leads ÷ loaded leads</td><td>{rate(qualified, leads.length)}</td><td>CRM stage · loaded lead sample</td></tr>
-      <tr><th scope="row">Lead-to-won rate</th><td>Won leads ÷ loaded leads</td><td>{rate(closed, leads.length)}</td><td>CRM stage · loaded lead sample</td></tr>
-      <tr><th scope="row">Cost per matched lead</th><td>Manual campaign spend ÷ exact-name matched leads</td><td>{records.campaigns.some((campaign) => Number(campaign.spend) > 0) ? 'See campaign table' : 'Unavailable'}</td><td>Manual inputs; no causal attribution</td></tr>
-      <tr><th scope="row">Marketing ROAS / ROI</th><td>Attributed revenue relative to verified ad spend</td><td>Unavailable</td><td>No verified platform spend and revenue link</td></tr>
-      <tr><th scope="row">Project margin / CAC</th><td>Reconciled project costs or period-matched acquisition costs</td><td>Unavailable</td><td>Current records do not support the calculation</td></tr>
-    </tbody></table></div>
-    <p className="growth-analysis-footnote">This view uses bounded recent records, not a full historical ledger or a date-filtered cohort. Do not compare channels until source entry and date windows are consistent.</p>
+    <p className="growth-analysis-footnote">লিড, project, quote, invoice ও feedback—সব value সাম্প্রতিক সীমিত record window-এর ওপর নির্ভরশীল। Gross margin ও on-time handover-এর জন্য প্রয়োজনীয় খরচ/actual completion data এখনো পূর্ণভাবে সংরক্ষিত নয়, তাই সেগুলোকে বানিয়ে দেখানো হয়নি।</p>
   </div>
 }
 

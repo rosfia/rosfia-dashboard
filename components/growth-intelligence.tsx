@@ -7,7 +7,7 @@ import { EDITABLE_TRACKING_STATUSES, TRACKING_EVENT_NAMES, trackingModules, type
 import { buildEventSnippet, eventCategories, eventGuides, type EventCategory } from '@/lib/event-library'
 import type { getGrowthSnapshot } from '@/lib/growth-data'
 import type { getStudioSnapshot } from '@/lib/studio-data'
-import { ChannelKpis, CompetitorBenchmarkLibrary, GrowthSignals, SectorIntelligence } from '@/components/growth-analytics'
+import { CompetitorBenchmarkLibrary, GrowthSignals, InteriorGrowthKpis, SectorIntelligence } from '@/components/growth-analytics'
 import { GrowthReportStudio } from '@/components/growth-ga4-report'
 import { NinetyDayRoadmap, OwnerDecisionPlaybook } from '@/components/growth-playbooks'
 import { StudioWorkflowHub } from '@/components/studio-workflow-hub'
@@ -24,7 +24,7 @@ const tabs = [
   { key: 'roadmap', label: '90-day roadmap', icon: Flag },
   { key: 'decisions', label: 'Owner decisions', icon: Lightbulb },
   { key: 'competitors', label: 'Competitors', icon: Eye },
-  { key: 'channels', label: 'Channels & KPIs', icon: Gauge },
+  { key: 'kpis', label: 'Interior Growth KPIs', icon: Gauge },
   { key: 'report', label: 'Growth report', icon: Activity },
   { key: 'sector', label: 'CRM & sector', icon: Users },
   { key: 'automation', label: 'CRM & Automation', icon: Workflow },
@@ -129,7 +129,7 @@ export function GrowthIntelligence({ data, studioData, onNavigate }: { data: Gro
           <div className="growth-panel-heading growth-subheading"><div><span className="panel-kicker">YOUR FIELD NOTES</span><h2>Owner observations</h2><p>Record a dated proof point from a site visit, proposal or public source; separate observation from inference.</p></div></div>
           {data.competitorObservations.length ? <div className="growth-record-grid">{data.competitorObservations.map((item) => <article className="growth-record-card" key={item.id}><div className="growth-record-top"><span>{item.evidenceType.replaceAll('_', ' ')}</span><span className="growth-status">{item.confidence}</span></div><h3>{item.competitorName}</h3><p>{item.observation}</p><div className="growth-record-meta"><span>{item.observedOn} · {item.evidenceType}</span>{item.sourceUrl ? <a href={item.sourceUrl} target="_blank" rel="noreferrer">Open source</a> : <span>No source link</span>}</div></article>)}</div> : <EmptyGrowth icon={<Eye size={18} />} title="No owner observations saved" description="Add your own dated evidence; the benchmark library above summarizes public claims only." />}
         </>}
-        {activeTab === 'channels' && <ChannelKpis records={studioData.records} />}
+        {activeTab === 'kpis' && <InteriorGrowthKpis records={studioData.records} />}
         {activeTab === 'report' && <GrowthReportStudio records={studioData.records} />}
         {activeTab === 'sector' && <SectorIntelligence records={studioData.records} />}
         {activeTab === 'automation' && <StudioAutomationPlaybook />}

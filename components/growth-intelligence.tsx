@@ -2,16 +2,15 @@
 
 import { useActionState, useEffect, useMemo, useState, type ReactNode } from 'react'
 import useSWR from 'swr'
-import { Activity, ArrowUpRight, Check, CircleAlert, CircleHelp, ClipboardList, Copy, Database, Eye, Flag, Gauge, Lightbulb, Link2, MousePointerClick, Plus, Radio, Search, ShieldCheck, Workflow, X } from 'lucide-react'
-import { addCompetitorObservation, addOwnerDecision, addRoadmapItem, addTrackingEvent, saveTrackingIntegration, type GrowthActionState } from '@/app/actions/growth'
+import { Activity, ArrowUpRight, Check, CircleAlert, CircleHelp, Copy, Database, Eye, Flag, Gauge, Link2, MousePointerClick, Plus, Radio, Search, ShieldCheck, Workflow, X } from 'lucide-react'
+import { addCompetitorObservation, addRoadmapItem, addTrackingEvent, saveTrackingIntegration, type GrowthActionState } from '@/app/actions/growth'
 import { EDITABLE_TRACKING_STATUSES, TRACKING_EVENT_NAMES, trackingModules, type TrackingStatus } from '@/lib/growth-catalog'
 import { buildEventSnippet, eventCategories, eventGuides, type EventCategory } from '@/lib/event-library'
 import type { getGrowthSnapshot } from '@/lib/growth-data'
 import type { getStudioSnapshot } from '@/lib/studio-data'
-import { CompetitorBenchmarkLibrary, GrowthSignals, InteriorGrowthKpis } from '@/components/growth-analytics'
+import { CompetitorBenchmarkLibrary, InteriorGrowthKpis } from '@/components/growth-analytics'
 import { GrowthReportStudio } from '@/components/growth-ga4-report'
-import { NinetyDayRoadmap, OwnerDecisionPlaybook } from '@/components/growth-playbooks'
-import { StudioWorkflowHub } from '@/components/studio-workflow-hub'
+import { NinetyDayRoadmap } from '@/components/growth-playbooks'
 import { StudioAutomationPlaybook } from '@/components/studio-automation-playbook'
 import { GrowthPerformanceEngine } from '@/components/growth-performance-engine'
 import { UtmLinkBuilder } from '@/components/utm-link-builder'
@@ -23,19 +22,16 @@ type IntegrationRecord = GrowthSnapshot['integrations'][number]
 const tabs = [
   { key: 'engine', label: 'Performance growth', icon: Activity },
   { key: 'setup', label: 'Tracking setup', icon: Radio },
-  { key: 'workflows', label: 'Studio workflows', icon: ClipboardList },
   { key: 'events', label: 'Event ledger', icon: Activity },
   { key: 'roadmap', label: '90-day roadmap', icon: Flag },
-  { key: 'decisions', label: 'Owner decisions', icon: Lightbulb },
   { key: 'competitors', label: 'Competitors', icon: Eye },
   { key: 'kpis', label: 'Interior Growth KPIs', icon: Gauge },
   { key: 'report', label: 'Growth report', icon: Activity },
   { key: 'automation', label: 'CRM & Automation', icon: Workflow },
-  { key: 'signals', label: 'Growth signals', icon: Lightbulb },
 ] as const
 
 type GrowthTab = (typeof tabs)[number]['key']
-type GrowthCreateType = 'events' | 'roadmap' | 'decisions' | 'competitors'
+type GrowthCreateType = 'events' | 'roadmap' | 'competitors'
 
 function statusLabel(status: TrackingStatus) {
   return status.toLowerCase().replaceAll('_', ' ')
@@ -53,14 +49,13 @@ export function GrowthIntelligence({ studioData, onNavigate }: { studioData: Stu
   const { data: growthData, error, isLoading, mutate } = useSWR<GrowthSnapshot>('/api/growth', async (url: string) => {
     const response = await fetch(url)
     if (!response.ok) throw new Error(response.status === 401 ? 'Your session expired. Sign in again to view Growth intelligence.' : 'Growth data is temporarily unavailable.')
-    const snapshot = await response.json() as GrowthSnapshot
-    return { ...snapshot, events: snapshot.events.map((event) => ({ ...event, occurredAt: new Date(String(event.occurredAt)) })) }
+    return await response.json() as GrowthSnapshot
   })
   const [activeTab, setActiveTab] = useState('engine' as GrowthTab)
   const [createOpen, setCreateOpen] = useState<GrowthCreateType | null>(null)
   if (isLoading || !growthData && !error) return <section className="growth-view"><div className="growth-heading"><div><span className="studio-eyebrow"><span /> TRACKING &amp; ATTRIBUTION</span><h1>Growth intelligence</h1><p>Loading private tracking and attribution records only when you open Growth.</p></div></div><div className="growth-analysis-callout" role="status" aria-live="polite">Loading your Growth records…</div></section>
   if (error || !growthData) return <section className="growth-view"><div className="growth-heading"><div><span className="studio-eyebrow"><span /> TRACKING &amp; ATTRIBUTION</span><h1>Growth intelligence</h1><p>Could not load your private Growth records.</p></div></div><div className="growth-analysis-callout" role="alert"><span>{error instanceof Error ? error.message : 'Growth data is temporarily unavailable.'}</span><button className="growth-signal-action" type="button" onClick={() => void mutate()}>Try again</button></div></section>
-  const data = growthData
+  const data = { ...growthData, events: growthData.events.map((event) => ({ ...event, occurredAt: new Date(String(event.occurredAt)) })) }
   const liveCount = data.integrations.filter((item) => item.status === 'LIVE').length
   const manualCount = data.integrations.filter((item) => item.status === 'MANUAL').length
   const openStudioTasks = studioData.records.tasks.filter((task) => task.status !== 'done').length
@@ -115,7 +110,6 @@ export function GrowthIntelligence({ studioData, onNavigate }: { studioData: Stu
             {trackingModules.map((module, index) => <IntegrationCard key={module.key} module={module} status={getStatus(data.integrations, module.key, 'integrationKey')} record={data.integrations.find((item) => item.integrationKey === module.key)} index={index} onSaved={mutate} />)}
           </div>
         </>}
-        {activeTab === 'workflows' && <StudioWorkflowHub records={studioData.records} onNavigate={onNavigate} />}
         {activeTab === 'events' && <>
           <div className="growth-panel-heading"><div><span className="panel-kicker">FIRST-PARTY EVENT TAXONOMY</span><h2>Event ledger &amp; implementation library</h2><p>Browse interior-business events, when to fire them, and safe starter snippets. Examples do not send data to any platform.</p></div><div className="growth-panel-actions"><span className="growth-honesty"><ShieldCheck size={14} /> Consent-aware · no PII</span><button className="studio-primary-button" type="button" onClick={() => setCreateOpen('events')}><Plus size={15} /> Record event</button></div></div>
           <EventLibrary />
@@ -131,12 +125,6 @@ export function GrowthIntelligence({ studioData, onNavigate }: { studioData: Stu
           })}
           {!data.roadmapItems.length && <EmptyGrowth icon={<Flag size={18} />} title="No roadmap items yet" description="Add the first initiative and place it in a 30-day phase." />}
         </>}
-        {activeTab === 'decisions' && <>
-          <div className="growth-panel-heading"><div><span className="panel-kicker">OWNER REVIEW QUEUE</span><h2>Decisions to make</h2><p>Use these trigger → decision → work → KPI examples, then save your own decision and rationale.</p></div><div className="growth-panel-actions"><span className="growth-honesty"><Lightbulb size={14} /> {data.decisions.filter((item) => item.status === 'open' || item.status === 'in_progress').length} open</span><button className="studio-primary-button" type="button" onClick={() => setCreateOpen('decisions')}><Plus size={15} /> Add decision</button></div></div>
-          <OwnerDecisionPlaybook records={studioData.records} />
-          <div className="growth-panel-heading growth-subheading"><div><span className="panel-kicker">YOUR SAVED DECISIONS</span><h2>Owner review queue</h2></div></div>
-          {data.decisions.length ? <div className="growth-record-grid">{data.decisions.map((item) => <article className="growth-record-card" key={item.id}><div className="growth-record-top"><span className="growth-status">{item.status.replaceAll('_', ' ')}</span><span>{item.urgency} priority</span></div><h3>{item.title}</h3><p>{item.rationale || 'No rationale recorded.'}</p><div className="growth-record-meta"><span>Evidence: {item.evidenceLabel}</span><span>{item.dueDate ? `Due ${item.dueDate}` : 'No due date'}</span></div></article>)}</div> : <EmptyGrowth icon={<Lightbulb size={18} />} title="No decisions recorded" description="Save decisions that you choose to act on; examples above are guides, not automatic recommendations." />}
-        </>}
         {activeTab === 'competitors' && <>
           <div className="growth-panel-heading"><div><span className="panel-kicker">EVIDENCE-FIRST NOTES</span><h2>Competitor intelligence</h2><p>Compare public positioning, choose a differentiated response, then log dated observations as you verify them.</p></div><div className="growth-panel-actions"><span className="growth-honesty"><Eye size={14} /> Research + owner notes</span><button className="studio-primary-button" type="button" onClick={() => setCreateOpen('competitors')}><Plus size={15} /> Add observation</button></div></div>
           <CompetitorBenchmarkLibrary />
@@ -146,7 +134,6 @@ export function GrowthIntelligence({ studioData, onNavigate }: { studioData: Stu
         {activeTab === 'kpis' && <InteriorGrowthKpis records={studioData.records} />}
         {activeTab === 'report' && <GrowthReportStudio records={studioData.records} />}
         {activeTab === 'automation' && <StudioAutomationPlaybook />}
-        {activeTab === 'signals' && <GrowthSignals records={studioData.records} onNavigate={onNavigate} />}
       </div>
 
       <div className="growth-guardrail"><CircleAlert size={16} /><p><strong>Data integrity rule:</strong> unconnected sources stay marked as not connected; workspace records are never presented as platform-verified performance.</p><ArrowUpRight size={15} /></div>
@@ -235,7 +222,6 @@ function GrowthCreateModal({ type, onClose }: { type: GrowthCreateType; onClose:
   const titles: Record<GrowthCreateType, string> = {
     events: 'Add event record',
     roadmap: 'Add roadmap initiative',
-    decisions: 'Add owner decision',
     competitors: 'Add observation',
   }
   const title = titles[type]
@@ -245,7 +231,6 @@ function GrowthCreateModal({ type, onClose }: { type: GrowthCreateType; onClose:
       <p className="modal-description">This record is saved to your private Rofsia workspace.</p>
       {type === 'events' && <EventForm onClose={onClose} />}
       {type === 'roadmap' && <RoadmapForm onClose={onClose} />}
-      {type === 'decisions' && <DecisionForm onClose={onClose} />}
       {type === 'competitors' && <CompetitorForm onClose={onClose} />}
     </section>
   </div>
@@ -282,19 +267,6 @@ function RoadmapForm({ onClose }: { onClose: () => void }) {
     <label className="studio-form-field"><span>Owner</span><input name="owner" maxLength={120} placeholder="Name or role" /></label>
     <label className="studio-form-field"><span>Target date</span><input name="dueDate" type="date" /></label>
     <label className="studio-form-field is-wide"><span>Description</span><input name="description" maxLength={1200} placeholder="Outcome or next milestone" /></label>
-    {state?.error && <p className="form-error" role="alert">{state.error}</p>}{state?.ok && <p className="form-success" role="status">{state.message}</p>}
-    <GrowthFormActions onClose={onClose} pending={pending} />
-  </form>
-}
-
-function DecisionForm({ onClose }: { onClose: () => void }) {
-  const [state, formAction, pending] = useActionState(addOwnerDecision, null)
-  return <form action={formAction} className="studio-record-form">
-    <label className="studio-form-field is-wide"><span>Decision to make <b>*</b></span><input name="title" required maxLength={180} placeholder="Which channel should receive the next test budget?" /></label>
-    <label className="studio-form-field"><span>Urgency</span><select name="urgency" defaultValue="normal"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select></label>
-    <label className="studio-form-field"><span>Status</span><select name="status" defaultValue="open"><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option></select></label>
-    <label className="studio-form-field"><span>Target date</span><input name="dueDate" type="date" /></label>
-    <label className="studio-form-field is-wide"><span>Rationale or evidence</span><textarea name="rationale" maxLength={1200} placeholder="MANUAL evidence note; avoid unsupported performance claims" rows={3} /></label>
     {state?.error && <p className="form-error" role="alert">{state.error}</p>}{state?.ok && <p className="form-success" role="status">{state.message}</p>}
     <GrowthFormActions onClose={onClose} pending={pending} />
   </form>

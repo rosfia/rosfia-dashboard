@@ -2,12 +2,22 @@
 
 import { useActionState, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
+import { preload } from 'swr'
 import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, BriefcaseBusiness, CalendarDays, Check, ChevronDown, CircleHelp, ClipboardList, FileText, HandCoins, LayoutDashboard, Menu, Megaphone, MessageSquareText, PackageCheck, Plus, Search, Sparkles, Users, Wallet, X } from 'lucide-react'
 
 const GrowthIntelligence = dynamic(
   () => import('@/components/growth-intelligence').then((module) => module.GrowthIntelligence),
   { loading: () => <section className="records-view" aria-live="polite">Opening growth intelligence…</section> },
 )
+
+function warmGrowth() {
+  void import('@/components/growth-intelligence')
+  void preload('/api/growth', async (url: string) => {
+    const response = await fetch(url)
+    if (!response.ok) throw new Error('Growth data unavailable')
+    return response.json()
+  }).catch(() => undefined)
+}
 import { createStudioRecord, getStudioSectionRecords, recordInvoicePayment, seedStudioDemoRecords, updateStudioStatus, type StudioResource } from '@/app/actions/studio'
 import { authClient } from '@/lib/auth/client'
 import type { getStudioSnapshot } from '@/lib/studio-data'
@@ -26,11 +36,11 @@ const sections: { key: ResourceKey | 'overview' | 'growth'; label: string; icon:
   { key: 'tasks', label: 'Tasks & calendar', icon: CalendarDays, group: 'Delivery' },
   { key: 'invoices', label: 'Invoices', icon: Wallet, group: 'Business' },
   { key: 'expenses', label: 'Expenses', icon: HandCoins, group: 'Business' },
+  { key: 'growth', label: 'Growth intelligence', icon: Activity, group: 'Growth' },
   { key: 'campaigns', label: 'Campaigns', icon: Megaphone, group: 'Growth' },
   { key: 'channelPosts', label: 'Content planner', icon: MessageSquareText, group: 'Growth' },
   { key: 'vendors', label: 'Suppliers', icon: PackageCheck, group: 'Growth' },
   { key: 'feedback', label: 'Client feedback', icon: ClipboardList, group: 'Growth' },
-  { key: 'growth', label: 'Growth intelligence', icon: Activity, group: 'Growth' },
 ]
 
 const fields: Record<ResourceKey, Field[]> = {
@@ -180,7 +190,7 @@ export function StudioWorkspace({ data }: { data: Snapshot }) {
         <a href="/" className="studio-brand"><span className="brand-mark">r<span>.</span></span><span><strong>rofsia</strong><small>INTERIORS · DHAKA</small></span><button type="button" className="studio-mobile-close" aria-label="Close navigation" onClick={(event) => { event.preventDefault(); setMobileOpen(false) }}><X size={18} /></button></a>
         <div className="studio-workspace-label">STUDIO WORKSPACE</div>
         <div className="studio-workspace-card"><span className="studio-workspace-avatar">{workspaceData.user.name.slice(0, 1).toUpperCase()}</span><span><strong>{workspaceData.user.name}</strong><small>Owner workspace</small></span></div>
-        {['Workspace', 'Delivery', 'Business', 'Growth'].map((group) => <div className="studio-nav-group" key={group}><p>{group}</p><nav aria-label={`${group} navigation`}>{sections.filter((item) => item.group === group).map(({ key, label, icon: Icon }) => <button key={key} className={`studio-nav-link ${active === key ? 'is-active' : ''}`} onClick={() => { void navigateTo(key) }}><Icon size={17} strokeWidth={1.8} /><span>{label}</span>{key === 'leads' && workspaceData.summary.leadCount > 0 && <small>{workspaceData.summary.leadCount}</small>}</button>)}</nav></div>)}
+        {['Workspace', 'Delivery', 'Business', 'Growth'].map((group) => <div className="studio-nav-group" key={group}><p>{group}</p><nav aria-label={`${group} navigation`}>{sections.filter((item) => item.group === group).map(({ key, label, icon: Icon }) => <button key={key} className={`studio-nav-link ${active === key ? 'is-active' : ''}`} onMouseEnter={key === 'growth' ? warmGrowth : undefined} onFocus={key === 'growth' ? warmGrowth : undefined} onClick={() => { void navigateTo(key) }}><Icon size={17} strokeWidth={1.8} /><span>{label}</span>{key === 'leads' && workspaceData.summary.leadCount > 0 && <small>{workspaceData.summary.leadCount}</small>}</button>)}</nav></div>)}
         <div className="studio-connect-card"><CircleHelp size={19} /><strong>Ready to connect?</strong><p>Connect accounts and CRM after owners approve consent and event definitions.</p><button type="button" onClick={() => { void navigateTo('growth') }}>Review growth setup <ArrowRight size={14} /></button></div>
         <div className="studio-sidebar-bottom"><div className="studio-user"><span className="studio-avatar">{workspaceData.user.name.slice(0, 1).toUpperCase()}</span><span><strong>{workspaceData.user.name}</strong><small>{workspaceData.user.email}</small></span><button type="button" className="studio-user-menu" aria-label="Sign out" onClick={handleSignOut}><ChevronDown size={15} /></button></div><button className="studio-nav-link" onClick={() => setNotice('Studio settings are in your account profile.')}><CircleHelp size={17} /><span>Help & settings</span></button></div>
       </aside>

@@ -131,7 +131,7 @@ export function GrowthIntelligence({ data, studioData, onNavigate }: { data: Gro
         {activeTab === 'kpis' && <InteriorGrowthKpis records={studioData.records} />}
         {activeTab === 'report' && <GrowthReportStudio records={studioData.records} />}
         {activeTab === 'automation' && <StudioAutomationPlaybook />}
-        {activeTab === 'signals' && <GrowthSignals records={studioData.records} />}
+        {activeTab === 'signals' && <GrowthSignals records={studioData.records} onNavigate={onNavigate} />}
       </div>
 
       <div className="growth-guardrail"><CircleAlert size={16} /><p><strong>Data integrity rule:</strong> unconnected sources stay marked as not connected; workspace records are never presented as platform-verified performance.</p><ArrowUpRight size={15} /></div>

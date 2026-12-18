@@ -13,6 +13,7 @@ import { GrowthReportStudio } from '@/components/growth-ga4-report'
 import { NinetyDayRoadmap, OwnerDecisionPlaybook } from '@/components/growth-playbooks'
 import { StudioWorkflowHub } from '@/components/studio-workflow-hub'
 import { StudioAutomationPlaybook } from '@/components/studio-automation-playbook'
+import { GrowthPerformanceEngine } from '@/components/growth-performance-engine'
 import { UtmLinkBuilder } from '@/components/utm-link-builder'
 
 type GrowthSnapshot = Awaited<ReturnType<typeof getGrowthSnapshot>>
@@ -20,6 +21,7 @@ type StudioSnapshot = Awaited<ReturnType<typeof getStudioSnapshot>>
 type IntegrationRecord = GrowthSnapshot['integrations'][number]
 
 const tabs = [
+  { key: 'engine', label: 'Performance growth', icon: Activity },
   { key: 'setup', label: 'Tracking setup', icon: Radio },
   { key: 'checks', label: 'Tracking QA', icon: ShieldCheck },
   { key: 'workflows', label: 'Studio workflows', icon: ClipboardList },
@@ -55,7 +57,7 @@ export function GrowthIntelligence({ studioData, onNavigate }: { studioData: Stu
     const snapshot = await response.json() as GrowthSnapshot
     return { ...snapshot, events: snapshot.events.map((event) => ({ ...event, occurredAt: new Date(String(event.occurredAt)) })) }
   })
-  const [activeTab, setActiveTab] = useState('setup' as GrowthTab)
+  const [activeTab, setActiveTab] = useState('engine' as GrowthTab)
   const [createOpen, setCreateOpen] = useState<GrowthCreateType | null>(null)
   if (isLoading || !growthData && !error) return <section className="growth-view"><div className="growth-heading"><div><span className="studio-eyebrow"><span /> TRACKING &amp; ATTRIBUTION</span><h1>Growth intelligence</h1><p>Loading private tracking and attribution records only when you open Growth.</p></div></div><div className="growth-analysis-callout" role="status" aria-live="polite">Loading your Growth records…</div></section>
   if (error || !growthData) return <section className="growth-view"><div className="growth-heading"><div><span className="studio-eyebrow"><span /> TRACKING &amp; ATTRIBUTION</span><h1>Growth intelligence</h1><p>Could not load your private Growth records.</p></div></div><div className="growth-analysis-callout" role="alert"><span>{error instanceof Error ? error.message : 'Growth data is temporarily unavailable.'}</span><button className="growth-signal-action" type="button" onClick={() => void mutate()}>Try again</button></div></section>
@@ -97,6 +99,7 @@ export function GrowthIntelligence({ studioData, onNavigate }: { studioData: Stu
       </div>
 
       <div className="growth-panel" role="tabpanel" id={`growth-panel-${activeTab}`} aria-labelledby={`growth-tab-${activeTab}`}>
+        {activeTab === 'engine' && <GrowthPerformanceEngine records={studioData.records} />}
         {activeTab === 'setup' && <>
           <div className="growth-panel-heading"><div><span className="panel-kicker">12 TRACKING MODULES</span><h2>Connection inventory</h2><p>Statuses are owner-managed until a platform can be verified in this app.</p></div><span className="growth-honesty"><CircleHelp size={14} /> No credentials stored here</span></div>
           <section className="growth-workspace-signals" aria-labelledby="growth-workspace-title">

@@ -1070,3 +1070,64 @@ h1, h2, h3, p { margin-top: 0; }
   .growth-benchmark-card { padding: 12px; }
   .growth-playbook-current { align-items: stretch; flex-direction: column; }
 }
+
+.growth-engine { gap: 18px; }
+.growth-engine-principle { display: flex; align-items: flex-start; gap: 10px; padding: 13px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--secondary); }
+.growth-engine-principle > span { display: grid; flex: 0 0 auto; place-items: center; color: var(--primary); }
+.growth-engine-principle p { margin: 0; color: var(--foreground); font-size: 13px; line-height: 1.55; }
+.growth-engine-stage-flow { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 2px 0 6px; }
+.growth-engine-stage { display: flex; flex: 1 0 auto; align-items: center; gap: 8px; color: var(--primary); }
+.growth-engine-stage span { padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--foreground); font-size: 11px; font-weight: 650; white-space: nowrap; }
+.growth-engine-stage svg { flex: 0 0 auto; color: var(--muted-foreground); }
+.growth-engine-results, .growth-engine-channel-section, .growth-engine-roadmap-section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.growth-engine-section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.growth-engine-section-head h3 { margin: 4px 0; font-size: 17px; letter-spacing: -.2px; }
+.growth-engine-section-head p { margin: 0; color: var(--muted-foreground); font-size: 12px; line-height: 1.5; }
+.growth-engine-mode { display: flex; flex: 0 0 auto; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: 7px; background: var(--card); }
+.growth-engine-mode button { min-height: 32px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent; color: var(--muted-foreground); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+.growth-engine-mode button.is-active { background: var(--primary); color: var(--primary-foreground); }
+.growth-engine-mode button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.growth-engine-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.growth-engine-kpis article { display: flex; min-width: 0; flex-direction: column; gap: 5px; padding: 12px; border: 1px solid var(--border); border-radius: 7px; background: var(--card); }
+.growth-engine-kpis article span { color: var(--muted-foreground); font-size: 11px; }
+.growth-engine-kpis article strong { color: var(--foreground); font-size: clamp(17px, 2vw, 24px); font-variant-numeric: tabular-nums; }
+.growth-engine-kpis article small { color: var(--muted-foreground); font-size: 10px; line-height: 1.45; }
+.growth-engine-chart-card { min-width: 0; padding: 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+.growth-engine-chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.growth-engine-chart-head h4 { margin: 0; font-size: 14px; }
+.growth-engine-chart-head p { margin: 4px 0 0; color: var(--muted-foreground); font-size: 11px; line-height: 1.45; }
+.growth-engine-chart { width: 100%; height: 260px; margin-top: 10px; }
+.growth-engine-chart .recharts-cartesian-axis-tick_text { fill: var(--muted-foreground); font-size: 10px; }
+.growth-engine-chart-card .growth-engine-empty { margin: 0; color: var(--muted-foreground); font-size: 12px; }
+.growth-engine-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+.growth-engine-table { width: 100%; min-width: 920px; border-collapse: collapse; text-align: left; font-size: 12px; }
+.growth-engine-table th, .growth-engine-table td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.5; }
+.growth-engine-table thead th { color: var(--muted-foreground); font-size: 10px; letter-spacing: .04em; text-transform: uppercase; }
+.growth-engine-table tbody tr:last-child th, .growth-engine-table tbody tr:last-child td { border-bottom: 0; }
+.growth-engine-table tbody th { width: 190px; font-weight: 500; }
+.growth-engine-table td { color: var(--muted-foreground); }
+.growth-engine-workstream { display: flex; align-items: flex-start; gap: 8px; }
+.growth-engine-workstream > svg { flex: 0 0 auto; margin-top: 2px; color: var(--primary); }
+.growth-engine-workstream strong, .growth-engine-workstream small { display: block; }
+.growth-engine-workstream strong { color: var(--foreground); font-size: 12px; }
+.growth-engine-workstream small { margin-top: 3px; color: var(--muted-foreground); font-size: 10px; font-weight: 450; line-height: 1.4; }
+.growth-engine-roadmap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.growth-engine-roadmap article { display: flex; min-width: 0; flex-direction: column; padding: 13px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); } .growth-engine-roadmap article > svg { margin-top: auto; align-self: flex-end; }
+.growth-engine-roadmap article > span { color: var(--primary); font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.growth-engine-roadmap h4 { margin: 6px 0; font-size: 14px; }
+.growth-engine-roadmap p { margin: 0; color: var(--muted-foreground); font-size: 11px; line-height: 1.55; }
+.growth-engine-roadmap article > svg { position: absolute; top: 12px; right: 12px; color: var(--primary); }
+@media (max-width: 780px) {
+  .growth-engine-kpis { grid-template-columns: 1fr; }
+  .growth-engine-roadmap { grid-template-columns: 1fr; }
+  .growth-engine-section-head { flex-direction: column; }
+}
+@media (max-width: 520px) {
+  .growth-engine { gap: 15px; }
+  .growth-engine-mode { width: 100%; }
+  .growth-engine-mode button { flex: 1; padding: 0 6px; font-size: 10px; }
+  .growth-engine-chart-card { padding: 11px 8px; }
+  .growth-engine-chart { height: 235px; }
+  .growth-engine-chart .recharts-cartesian-axis-tick_text { font-size: 9px; }
+  .growth-engine-stage-flow { margin-right: -4px; }
+}

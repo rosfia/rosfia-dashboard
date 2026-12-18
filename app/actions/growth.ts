@@ -5,6 +5,7 @@ import { auth } from '@/lib/auth/server'
 import { db } from '@/lib/db'
 import { growthCompetitorObservations, growthOwnerDecisions, growthRoadmapItems, growthTrackingChecks, growthTrackingEvents, growthTrackingIntegrations } from '@/lib/db/schema'
 import { EDITABLE_TRACKING_STATUSES, TRACKING_EVENT_NAMES, trackingChecks, trackingModules, type EditableTrackingStatus } from '@/lib/growth-catalog'
+import { eventGuides } from '@/lib/event-library'
 
 export type GrowthActionState = { ok?: boolean; message?: string; error?: string } | null
 
@@ -30,6 +31,10 @@ function isValidDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
   const parsed = new Date(`${value}T00:00:00.000Z`)
   return !Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value
+}
+
+function containsContactData(value: string) {
+  return /[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|(?:\+?\d[\d ().-]{7,}\d)/.test(value)
 }
 
 function readStatus(formData: FormData): EditableTrackingStatus {
@@ -87,11 +92,23 @@ export async function addTrackingEvent(_previous: GrowthActionState, formData: F
     const userId = await requireUserId()
     const eventName = readText(formData, 'eventName', { required: true, max: 48 })!
     if (!TRACKING_EVENT_NAMES.includes(eventName as (typeof TRACKING_EVENT_NAMES)[number])) throw new Error('Choose a supported event name.')
+    const eventGuide = eventGuides.find((guide) => guide.name === eventName)
+    if (!eventGuide) throw new Error('Choose a supported event name.')
     const eventId = readText(formData, 'eventId', { required: true, max: 160 })!
     if (!/^[A-Za-z0-9._:-]{8,160}$/.test(eventId)) throw new Error('Use an event ID with 8–160 letters, numbers, dots, underscores, colons, or hyphens.')
 
+    const context = Object.fromEntries(eventGuide.params.flatMap((parameter) => {
+      const value = readText(formData, `param:${parameter}`, { max: 120 })
+      if (!value) return []
+      if (containsContactData(value)) throw new Error('Event parameters cannot contain email addresses or phone numbers.')
+      return [[parameter, value]]
+    }))
+    const source = readText(formData, 'source', { max: 80 })
+    const medium = readText(formData, 'medium', { max: 80 })
+    const campaign = readText(formData, 'campaign', { max: 120 })
+    if ([source, medium, campaign].some((value) => value && containsContactData(value))) throw new Error('Source, medium, and campaign cannot contain email addresses or phone numbers.')
     const landingPage = readText(formData, 'landingPage', { max: 500 })
-    if (landingPage && (!landingPage.startsWith('/') || landingPage.startsWith('//') || /[?#\s]/.test(landingPage))) {
+    if (landingPage && (!landingPage.startsWith('/') || landingPage.startsWith('//') || /[?#\s]/.test(landingPage) || containsContactData(landingPage))) {
       throw new Error('Landing page must be a local path without query parameters or fragments.')
     }
 
@@ -99,10 +116,11 @@ export async function addTrackingEvent(_previous: GrowthActionState, formData: F
       userId,
       eventName,
       eventId,
-      source: readText(formData, 'source', { max: 80 }),
-      medium: readText(formData, 'medium', { max: 80 }),
-      campaign: readText(formData, 'campaign', { max: 120 }),
+      source,
+      medium,
+      campaign,
       landingPage,
+      context,
       occurredAt: new Date(),
     }).onConflictDoNothing().returning({ id: growthTrackingEvents.id })
     if (!savedEvent) throw new Error('This event ID was already recorded; the duplicate was ignored.')

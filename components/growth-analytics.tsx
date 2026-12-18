@@ -7,10 +7,12 @@ import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts'
 import { ChartContainer, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
 import { competitorBenchmarks } from '@/lib/competitor-benchmarks'
 import type { getStudioSnapshot } from '@/lib/studio-data'
+import type { getGrowthSnapshot } from '@/lib/growth-data'
 
 type StudioSnapshot = Awaited<ReturnType<typeof getStudioSnapshot>>
 type Records = StudioSnapshot['records']
 type Props = { records: Records }
+type ReportProps = { records: Records; events: Awaited<ReturnType<typeof getGrowthSnapshot>>['events'] }
 
 const qualifiedStages = ['qualified', 'consultation_booked', 'site_visit', 'measurement', 'proposal', 'quotation_sent', 'negotiation', 'won']
 const proposalStages = ['proposal', 'quotation_sent', 'negotiation', 'won']
@@ -158,7 +160,7 @@ export function CompetitorBenchmarkLibrary() {
   </section>
 }
 
-export function InteriorGrowthReport({ records }: Props) {
+export function InteriorGrowthReport({ records, events }: ReportProps) {
   const leads = records.leads
   const qualified = leads.filter((lead) => qualifiedStages.includes(lead.status)).length
   const consultations = leads.filter((lead) => ['consultation_booked', 'site_visit', 'measurement'].includes(lead.status)).length
@@ -167,15 +169,19 @@ export function InteriorGrowthReport({ records }: Props) {
   const sourceComplete = leads.filter((lead) => lead.source?.trim() && !['unknown', 'not set'].includes(lead.source.trim().toLowerCase())).length
   const collection = records.payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0)
   const spend = records.campaigns.reduce((sum, campaign) => sum + Number(campaign.spend || 0), 0)
+  const estimatedQualifiedPipeline = leads.filter((lead) => qualifiedStages.includes(lead.status)).reduce((sum, lead) => sum + Number(lead.estimatedValue || 0), 0)
   const overdueInvoices = records.invoices.filter((invoice) => invoice.dueAt && new Date(`${invoice.dueAt}T23:59:59`).getTime() < Date.now() && Number(invoice.amount) > Number(invoice.paidAmount)).length
   const byChannel = groupBy(leads, (lead) => lead.source)
+  const byService = groupBy(leads, (lead) => lead.projectType || 'Not set')
+  const byInterest = groupBy(events.filter((event) => ['portfolio_view', 'service_view', 'material_guide_view', 'design_package_view'].includes(event.eventName)), (event) => String(event.context.portfolio_project_type || event.context.service_line || event.context.package_type || event.landingPage || event.eventName))
+  const eventCount = (name: string) => events.filter((event) => event.eventName === name).length
   const sourceCoverage = rate(sourceComplete, leads.length)
   const qualifiedRate = rate(qualified, leads.length)
   const leadWinRate = rate(won, leads.length)
 
   return <div className="growth-analysis-stack">
-    <div className="growth-panel-heading"><div><span className="panel-kicker">OWNER VIEW · REAL WORKSPACE RECORDS</span><h2>Marketing to booked projects</h2><p>Use the CRM stages, campaigns, invoices and payment ledger to see what is known—and what is still missing.</p></div><span className="growth-honesty"><BarChart3 size={14} /> Live workspace sample</span></div>
-    <div className="growth-analysis-callout"><BookOpen size={17} /><p><strong>No fabricated campaign data.</strong> These numbers are computed from your workspace records. Website visits, ad clicks and platform-attributed revenue are omitted until a verified source is connected.</p></div>
+    <div className="growth-panel-heading"><div><span className="panel-kicker">OWNER VIEW · CRM + EVENT LEDGER</span><h2>Acquisition to paid project</h2><p>Follow recorded website interest, lead qualification, consultation, proposal, wins and collected cash using only your workspace records.</p></div><span className="growth-honesty"><BarChart3 size={14} /> Workspace records · capped windows</span></div>
+    <div className="growth-analysis-callout"><BookOpen size={17} /><p><strong>Source-aware, not fabricated.</strong> Visit and contact counts below are recorded event-ledger events, not unique users or platform sessions. CRM stages and payments are real workspace records. Ads ROAS stays unavailable until campaign spend and finance-confirmed revenue are linked to the same campaign.</p></div>
     <div className="growth-report-kpis" aria-label="Actual workspace results">
       <article className="growth-report-kpi"><span>Enquiries loaded</span><strong>{leads.length}</strong><p>CRM records · latest loaded window.</p></article>
       <article className="growth-report-kpi"><span>Qualified or later</span><strong>{qualified}</strong><p>{qualifiedRate} of enquiries by current CRM stage.</p></article>
@@ -185,11 +191,22 @@ export function InteriorGrowthReport({ records }: Props) {
       <article className="growth-report-kpi"><span>Collected cash</span><strong>{money(collection)}</strong><p>Payment ledger total in the loaded window.</p></article>
       <article className="growth-report-kpi"><span>Campaign spend</span><strong>{money(spend)}</strong><p>Owner-entered campaign records only.</p></article>
       <article className="growth-report-kpi"><span>Overdue invoices</span><strong>{overdueInvoices}</strong><p>Loaded invoices past due with a remaining balance.</p></article>
+      <article className="growth-report-kpi"><span>Portfolio detail views</span><strong>{eventCount('portfolio_view')}</strong><p>Manual/test ledger events · not visitor counts.</p></article>
+      <article className="growth-report-kpi"><span>Service detail views</span><strong>{eventCount('service_view')}</strong><p>Recorded interest events from this workspace.</p></article>
+      <article className="growth-report-kpi"><span>Recorded page views</span><strong>{eventCount('page_view')}</strong><p>Ledger rows only; not GA4 sessions or users.</p></article>
+      <article className="growth-report-kpi"><span>WhatsApp clicks</span><strong>{eventCount('whatsapp_click')}</strong><p>Click intent only; no message or conversation data.</p></article>
+      <article className="growth-report-kpi"><span>Call clicks</span><strong>{eventCount('call_click')}</strong><p>Click intent only; no connected-call claim.</p></article>
+      <article className="growth-report-kpi"><span>Qualified pipeline estimate</span><strong>{money(estimatedQualifiedPipeline)}</strong><p>CRM estimates for qualified-or-later leads; not booked revenue.</p></article>
+      <article className="growth-report-kpi"><span>Campaign ROAS</span><strong>Unavailable</strong><p>Spend is manual and not linked to won projects or payments; no attribution ratio is claimed.</p></article>
     </div>
-    <div className="growth-panel-heading growth-subheading"><div><span className="panel-kicker">REAL RECORDS · MANUAL SOURCE</span><h2>Enquiries by source</h2><p>Use this to decide what to investigate next, not to declare marketing ROI.</p></div></div>
+    <div className="growth-panel-heading growth-subheading"><div><span className="panel-kicker">CRM SOURCE SEGMENTATION</span><h2>Lead source → qualification → win</h2><p>Owner-entered lead source compared with current CRM outcomes; source labels are not verified ad attribution.</p></div></div>
     <div className="growth-report-columns">
-      <section className="growth-report-card"><h3>What channels are recorded?</h3><p>Counts from current CRM lead sources. Missing or inconsistent labels weaken comparisons.</p><div className="growth-channel-bars">{byChannel.length ? byChannel.map(([name, items]) => <div className="growth-channel-bar" key={name}><span>{name}</span><div className="growth-channel-track" aria-label={`${items.length} enquiries`}><div className="growth-channel-fill" style={{ width: `${items.length / Math.max(1, ...byChannel.map(([, group]) => group.length)) * 100}%` }} /></div><strong>{items.length} · {rate(items.filter((lead) => lead.status === 'won').length, items.length)} won rate</strong></div>) : <p className="growth-analysis-muted">No leads recorded yet.</p>}</div></section>
+      <section className="growth-report-card"><h3>What channels are recorded?</h3><p>Counts from current CRM lead sources. Missing or inconsistent labels weaken comparisons.</p><div className="growth-channel-bars">{byChannel.length ? byChannel.map(([name, items]) => <div className="growth-channel-bar" key={name}><span>{name}</span><div className="growth-channel-track" aria-label={`${items.length} enquiries`}><div className="growth-channel-fill" style={{ width: `${items.length / Math.max(1, ...byChannel.map(([, group]) => group.length)) * 100}%` }} /></div><strong>{items.length} leads · {items.filter((lead) => qualifiedStages.includes(lead.status)).length} qualified · {items.filter((lead) => lead.status === 'won').length} won</strong></div>) : <p className="growth-analysis-muted">No leads recorded yet.</p>}</div></section>
       <section className="growth-report-card"><h3>Where to act next</h3><p>Choose the action based on the stage where real leads are currently stalled.</p><div className="growth-funnel-row"><span>Source captured</span><strong>{sourceCoverage} <small>· current</small></strong></div><div className="growth-funnel-row"><span>Enquiry → qualified</span><strong>{qualifiedRate} <small>· {qualified}</small></strong></div><div className="growth-funnel-row"><span>Qualified → consultation</span><strong>{qualified ? rate(consultations, qualified) : '—'} <small>· {consultations}</small></strong></div><div className="growth-funnel-row"><span>Proposal-stage → won</span><strong>{proposal ? rate(won, proposal) : '—'} <small>· {won}</small></strong></div><div className="growth-analysis-callout"><TrendingUp size={16} /><p><strong>Decision rule:</strong> if source capture is weak, fix intake first; if new leads wait, assign follow-up; if proposals stall, audit scope clarity and follow-up timing.</p></div></section>
+    </div>
+    <div className="growth-report-columns">
+      <section className="growth-report-card"><h3>Lead outcomes by service interest</h3><p>CRM project type segments; estimates reflect qualified-or-later lead records, not signed value.</p><div className="growth-analysis-table-wrap"><table className="growth-analysis-table"><thead><tr><th scope="col">Service / project type</th><th scope="col">Enquiries</th><th scope="col">Qualified</th><th scope="col">Consult / visit</th><th scope="col">Won</th><th scope="col">Pipeline estimate</th></tr></thead><tbody>{byService.map(([name, items]) => <tr key={name}><th scope="row">{name}</th><td>{items.length}</td><td>{items.filter((lead) => qualifiedStages.includes(lead.status)).length} · {rate(items.filter((lead) => qualifiedStages.includes(lead.status)).length, items.length)}</td><td>{items.filter((lead) => ['consultation_booked', 'site_visit', 'measurement'].includes(lead.status)).length}</td><td>{items.filter((lead) => lead.status === 'won').length}</td><td>{money(items.filter((lead) => qualifiedStages.includes(lead.status)).reduce((sum, lead) => sum + Number(lead.estimatedValue || 0), 0))}</td></tr>)}</tbody></table></div>{!byService.length && <p className="growth-analysis-muted">No lead segments recorded yet.</p>}</section>
+      <section className="growth-report-card"><h3>Portfolio &amp; service interest</h3><p>Counts from event-ledger rows. Repeated events may come from the same visitor; there is no session or user deduplication here.</p><div className="growth-funnel-row"><span>Portfolio detail views</span><strong>{eventCount('portfolio_view')}</strong></div><div className="growth-funnel-row"><span>Service detail views</span><strong>{eventCount('service_view')}</strong></div><div className="growth-funnel-row"><span>Material / package views</span><strong>{eventCount('material_guide_view') + eventCount('design_package_view')}</strong></div><div className="growth-funnel-row"><span>Phone / WhatsApp clicks</span><strong>{eventCount('call_click')} / {eventCount('whatsapp_click')}</strong></div>{byInterest.length > 0 && <div className="growth-interest-list"><strong>Recorded project or page interests</strong>{byInterest.slice(0, 6).map(([name, items]) => <div className="growth-funnel-row" key={name}><span>{name}</span><strong>{items.length} events</strong></div>)}</div>}<p className="growth-analysis-footnote">No raw browsing or advertising platform data is inferred from CRM records.</p></section>
     </div>
     <section className="growth-report-card"><h3>90-day KPI plan · owner-set targets</h3><p>These are operating targets to review after a 30-day baseline—not claimed industry averages. Adjust them to team capacity and project economics.</p><div className="growth-analysis-table-wrap"><table className="growth-analysis-table"><thead><tr><th>KPI</th><th>Current baseline</th><th>90-day target</th><th>How to measure / action</th></tr></thead><tbody>
       <tr><th scope="row">Lead source captured</th><td>{sourceCoverage}</td><td>≥ 90% of new leads</td><td>Require source, campaign and service on every new enquiry; review weekly.</td></tr>

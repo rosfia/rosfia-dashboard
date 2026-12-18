@@ -8,7 +8,7 @@ import { InteriorGrowthReport } from '@/components/growth-analytics'
 import type { getStudioSnapshot } from '@/lib/studio-data'
 
 type Records = Awaited<ReturnType<typeof getStudioSnapshot>>['records']
-type Props = { records: Records }
+type Props = { records: Records; events: Awaited<ReturnType<typeof import('@/lib/growth-data').getGrowthSnapshot>>['events'] }
 type ReportView = 'overview' | 'acquisition' | 'engagement' | 'conversions' | 'revenue'
 type DemoRow = { date: string; day: string; country: string; product: string; source: string; campaign: string; device: string; sessions: number; users: number; engaged: number; conversions: number; revenue: number }
 
@@ -74,8 +74,8 @@ function ChartCard({ title, detail, children, className = '' }: { title: string;
   return <section className={`ga4-chart-card ${className}`}><div className="ga4-chart-heading"><div><h3>{title}</h3><p>{detail}</p></div><span aria-hidden="true"><ChartNoAxesCombined size={16} /></span></div>{children}</section>
 }
 
-export function GrowthReportStudio({ records }: Props) {
-  const [mode, setMode] = useState<'demo' | 'workspace'>('demo')
+export function GrowthReportStudio({ records, events }: Props) {
+  const [mode, setMode] = useState<'demo' | 'workspace'>('workspace')
   const [view, setView] = useState<ReportView>('overview')
   const [range, setRange] = useState('28')
   const [country, setCountry] = useState('All')
@@ -146,7 +146,7 @@ export function GrowthReportStudio({ records }: Props) {
 
   return <div className="growth-analysis-stack ga4-report">
     <div className="ga4-mode-switch" role="tablist" aria-label="Growth report data mode"><button type="button" role="tab" aria-selected={mode === 'demo'} className={mode === 'demo' ? 'is-active' : ''} onClick={() => setMode('demo')}><Sparkles size={15} /> GA4 intelligence demo</button><button type="button" role="tab" aria-selected={mode === 'workspace'} className={mode === 'workspace' ? 'is-active' : ''} onClick={() => setMode('workspace')}><Users size={15} /> Workspace report</button></div>
-    {mode === 'workspace' ? <InteriorGrowthReport records={records} /> : <>
+    {mode === 'workspace' ? <InteriorGrowthReport records={records} events={events} /> : <>
       <div className="ga4-demo-banner"><span><Sparkles size={17} /></span><div><strong>Demo mode · synthetic GA4-style sample</strong><p>Illustrative events and BDT values only. This report is not connected to Google Analytics, Ads, CRM or finance, and must not be used for business decisions.</p></div><span className="ga4-demo-badge">NOT CONNECTED</span></div>
       <div className="ga4-toolbar"><label className="ga4-range"><CalendarDays size={16} /><span className="sr-only">Reporting period</span><select value={range} onChange={(event) => setRange(event.target.value)}><option value="7">Last 7 days</option><option value="28">Last 28 days</option><option value="90">Last 90 days</option></select></label><label className="ga4-compare"><input type="checkbox" checked={compare} onChange={(event) => setCompare(event.target.checked)} /> Compare previous period</label><span className="ga4-toolbar-spacer" /><button className="ga4-export" type="button" onClick={exportReport}><ArrowDownToLine size={15} /> Export CSV</button><button className="ga4-export" type="button" onClick={() => window.print()}><ArrowDownToLine size={15} /> Print</button></div>
       <div className="ga4-filter-panel"><div className="ga4-filter-title"><span><MousePointer2 size={15} /> Report filters</span><button type="button" onClick={() => { setCountry('All'); setProduct('All'); setSource('All'); setCampaign('All'); setDevice('All') }}>Reset filters</button></div><div className="ga4-filter-grid"><ReportSelect label="Country" value={country} options={countries} onChange={setCountry} /><ReportSelect label="Product" value={product} options={products} onChange={setProduct} /><ReportSelect label="Source" value={source} options={sources} onChange={setSource} /><ReportSelect label="Campaign" value={campaign} options={campaigns} onChange={setCampaign} /><ReportSelect label="Device" value={device} options={devices} onChange={setDevice} /></div></div>

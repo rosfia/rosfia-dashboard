@@ -58,9 +58,9 @@ export const trackingModules = [
   {
     key: 'meta_conversions_api',
     label: 'Meta Conversions API',
-    detail: 'Server-side Meta conversion delivery and deduplication',
-    useCase: 'Send eligible server-confirmed enquiry or project outcomes to Meta, deduplicated against browser events.',
-    explanation: 'Server-side conversion delivery can complement browser signals when consent and eligibility allow it. Shared event IDs help prevent browser/server duplicates; never send sensitive form contents.',
+    detail: 'Server-side Meta CAPI outcomes with browser/server deduplication',
+    useCase: 'Send consent-eligible, server-confirmed qualified leads, signed wins, or paid outcomes to Meta and deduplicate matching Pixel events.',
+    explanation: 'Use a server-side GTM container or protected backend with credentials kept server-only. Reuse one event_id across Pixel/CAPI retries; do not send free-text, phone, email, or private WhatsApp content.',
     demoData: [
       { label: 'Sample server events', value: '14', context: 'Synthetic eligible conversion events' },
       { label: 'Matched browser copies', value: '11', context: 'Example events sharing an event ID' },
@@ -70,9 +70,9 @@ export const trackingModules = [
   {
     key: 'google_ads',
     label: 'Google Ads',
-    detail: 'Campaign identifiers and verified conversion imports',
-    useCase: 'Compare search-ad spend with qualified enquiries and won interior projects after conversion tracking is verified.',
-    explanation: 'Ads reporting is useful only when conversion definitions, campaign identifiers, and imported outcomes are validated. The figures shown are invented examples, not spend or results from an Ads account.',
+    detail: 'GTM conversion triggers, remarketing audiences, and verified outcome imports',
+    useCase: 'Create consent-gated Google remarketing audiences for service/portfolio interest and import only CRM-qualified or finance-confirmed outcomes.',
+    explanation: 'Use the tag recipes in Event Ledger to define Custom Event triggers, conversion IDs/labels, and audience events. Live status still requires a real account connection and test; never count a click as a qualified lead or claim ROAS without linked spend and revenue.',
     demoData: [
       { label: 'Sample ad spend', value: '৳18,500', context: 'Illustrative campaign cost' },
       { label: 'Qualified enquiries', value: '7', context: 'Synthetic CRM-qualified leads' },

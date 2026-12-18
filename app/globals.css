@@ -816,6 +816,13 @@ h1, h2, h3, p { margin-top: 0; }
 .growth-guardrail > svg:last-child { margin-left: auto; }
 .growth-guardrail p { margin: 0; color: var(--foreground); font-size: 12px; line-height: 1.5; }
 .growth-analysis-stack { display: flex; flex-direction: column; gap: 14px; }
+.tag-recipe-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tag-recipe-summary > div { display: flex; min-width: 0; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 7px; background: var(--card); }
+.tag-recipe-summary span { color: var(--muted-foreground); font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.tag-recipe-summary strong { font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.growth-interest-list { margin-top: 12px; }
+.growth-interest-list > strong { display: block; margin-bottom: 4px; font-size: 12px; }
+.growth-event-params { display: block; margin-top: 4px; color: var(--muted-foreground); font-family: var(--font-mono); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
 .growth-report-filters { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
 .growth-report-filters label { display: flex; flex: 1 1 145px; flex-direction: column; gap: 5px; color: var(--muted-foreground); font-size: 11px; font-weight: 650; }
 .growth-report-filters select { min-height: 38px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; }
@@ -1045,6 +1052,7 @@ h1, h2, h3, p { margin-top: 0; }
   .growth-panel-actions { width: 100%; justify-content: flex-start; }
   .growth-event-row { align-items: flex-start; flex-wrap: wrap; padding: 10px; }
   .growth-event-row time { width: 100%; margin-left: 41px; }
+@media (max-width: 480px) { .tag-recipe-summary { grid-template-columns: 1fr; } }
   .event-library-heading { align-items: flex-start; flex-direction: column; gap: 8px; }
   .event-library-heading-actions { width: 100%; flex-wrap: wrap; justify-content: space-between; }
   .event-library-toggle { gap: 8px; padding: 11px; }

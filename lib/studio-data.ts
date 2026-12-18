@@ -11,19 +11,42 @@ export async function getStudioSnapshot() {
   const userId = session.user.id
   const [summaryResult, projectRows, taskRows] = await Promise.all([
     db.execute(sql`
+      with lead_stats as (
+        select
+          count(*)::int as "leadCount",
+          count(*) filter (where ${leads.status} not in ('won', 'lost'))::int as "openLeads"
+        from ${leads}
+        where ${leads.userId} = ${userId}
+      ), project_stats as (
+        select
+          count(*)::int as "projectCount",
+          count(*) filter (where ${projects.status} = 'active')::int as "activeProjects"
+        from ${projects}
+        where ${projects.userId} = ${userId}
+      ), invoice_stats as (
+        select
+          coalesce(sum(${invoices.paidAmount}), 0)::numeric as "cashReceived",
+          coalesce(sum(greatest(${invoices.amount} - ${invoices.paidAmount}, 0)) filter (where ${invoices.status} not in ('paid', 'cancelled')), 0)::numeric as outstanding,
+          count(*) filter (where ${invoices.status} not in ('paid', 'cancelled'))::int as "openInvoiceCount"
+        from ${invoices}
+        where ${invoices.userId} = ${userId}
+      )
       select
-        (select count(*)::int from ${leads} where ${leads.userId} = ${userId}) as "leadCount",
-        (select count(*)::int from ${leads} where ${leads.userId} = ${userId} and ${leads.status} not in ('won', 'lost')) as "openLeads",
-        (select count(*)::int from ${projects} where ${projects.userId} = ${userId} and ${projects.status} = 'active') as "activeProjects",
-        (select count(*)::int from ${projects} where ${projects.userId} = ${userId}) as "projectCount",
-        (select coalesce(sum(${invoices.paidAmount}), 0)::numeric from ${invoices} where ${invoices.userId} = ${userId}) as "cashReceived",
-        (select coalesce(sum(greatest(${invoices.amount} - ${invoices.paidAmount}, 0)), 0)::numeric from ${invoices} where ${invoices.userId} = ${userId} and ${invoices.status} not in ('paid', 'cancelled')) as outstanding,
-        (select count(*)::int from ${invoices} where ${invoices.userId} = ${userId} and ${invoices.status} not in ('paid', 'cancelled')) as "openInvoiceCount",
+        lead_stats."leadCount",
+        lead_stats."openLeads",
+        project_stats."activeProjects",
+        project_stats."projectCount",
+        invoice_stats."cashReceived",
+        invoice_stats.outstanding,
+        invoice_stats."openInvoiceCount",
         (select count(*)::int from ${tasks} where ${tasks.userId} = ${userId} and ${tasks.status} <> 'done') as "openTasks",
         (select coalesce(sum(${expenses.amount}), 0)::numeric from ${expenses} where ${expenses.userId} = ${userId}) as "expenseTotal",
         (select count(*)::int from ${campaigns} where ${campaigns.userId} = ${userId}) as "campaignCount",
         (select count(*)::int from ${vendors} where ${vendors.userId} = ${userId}) as "vendorCount",
         (select count(*)::int from ${clientFeedback} where ${clientFeedback.userId} = ${userId}) as "feedbackCount"
+      from lead_stats
+      cross join project_stats
+      cross join invoice_stats
     `),
     db.select().from(projects).where(eq(projects.userId, userId)).orderBy(desc(projects.createdAt)).limit(4),
     db.select().from(tasks).where(and(eq(tasks.userId, userId), ne(tasks.status, 'done'))).orderBy(desc(tasks.createdAt)).limit(4),

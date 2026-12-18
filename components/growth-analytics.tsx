@@ -204,17 +204,22 @@ export function InteriorGrowthReport({ records }: Props) {
 
 export function GrowthSignals({ records }: Props) {
   const now = Date.now()
+  const sevenDaysFromNow = now + 7 * 24 * 60 * 60 * 1000
   const uncontacted = records.leads.filter((lead) => lead.status === 'new' && now - lead.createdAt.getTime() > 48 * 60 * 60 * 1000)
   const lateTasks = records.tasks.filter((task) => task.status !== 'done' && task.dueAt && task.dueAt.getTime() < now)
   const lateProjects = records.projects.filter((project) => project.status === 'active' && project.dueDate && new Date(`${project.dueDate}T23:59:59`).getTime() < now)
+  const quotesExpiringSoon = records.quotes.filter((quote) => quote.status === 'sent' && quote.validUntil && new Date(`${quote.validUntil}T23:59:59`).getTime() >= now && new Date(`${quote.validUntil}T00:00:00`).getTime() <= sevenDaysFromNow)
+  const overdueInvoices = records.invoices.filter((invoice) => invoice.status !== 'paid' && invoice.status !== 'cancelled' && Number(invoice.paidAmount) < Number(invoice.amount) && invoice.dueAt && new Date(`${invoice.dueAt}T23:59:59`).getTime() < now)
   const signals = [
-    { title: 'Uncontacted enquiries', count: uncontacted.length, detail: 'New for more than 48 hours. Assign an owner and schedule a human follow-up.' },
-    { title: 'Overdue tasks', count: lateTasks.length, detail: 'Open tasks past due. Review the delivery plan and update status.' },
-    { title: 'Projects past target handover', count: lateProjects.length, detail: 'Active projects with a target date in the past. Confirm the date or status.' },
+    { title: 'Uncontacted enquiries · 48h+', count: uncontacted.length, detail: 'A new enquiry has waited over 48 hours. Check contact details, assign a person, and log the next follow-up.' },
+    { title: 'Sent quotes expiring · 7 days', count: quotesExpiringSoon.length, detail: 'A sent quote is nearing its validity date. Confirm the scope with the client and record accept, revise, or decline.' },
+    { title: 'Overdue invoices with balance', count: overdueInvoices.length, detail: 'An invoice is past due and still has an unpaid balance. Verify the ledger, then arrange a respectful payment reminder.' },
+    { title: 'Overdue studio tasks', count: lateTasks.length, detail: 'An unfinished task is past its due time. Reassign or reschedule it and check whether a client or project is blocked.' },
+    { title: 'Projects past target handover', count: lateProjects.length, detail: 'An active project has passed its target handover date. Confirm the revised date with the client and update the project.' },
   ]
   return <div className="growth-analysis-stack">
-    <div className="growth-panel-heading"><div><span className="panel-kicker">RULE-BASED · NOT AI GENERATED</span><h2>Operational growth signals</h2><p>Transparent checks over workspace records, intended as review prompts—not verified performance claims.</p></div><span className="growth-honesty"><TrendingUp size={14} /> Current record sample</span></div>
-    <div className="growth-analysis-grid">{signals.map((signal) => <article className="growth-analysis-card" key={signal.title}><div className="growth-record-top"><span>{signal.title}</span><span>REVIEW</span></div><strong>{signal.count}</strong><p>{signal.detail}</p></article>)}</div>
-    <div className="growth-analysis-callout"><BookOpen size={17} /><p><strong>Data boundary:</strong> checks inspect only the latest records loaded here. They do not connect to ads, analytics, messaging, calendar or search platforms.</p></div>
+    <div className="growth-panel-heading"><div><span className="panel-kicker">RULE-BASED · NOT AI GENERATED</span><h2>Actionable growth signals</h2><p>Real workspace scenarios that surface follow-up opportunities and delivery risks, using explicit rules—not guesses.</p></div><span className="growth-honesty"><TrendingUp size={14} /> Current record sample</span></div>
+    <div className="growth-analysis-grid">{signals.map((signal) => <article className="growth-analysis-card" key={signal.title}><div className="growth-record-top"><span>{signal.title}</span><span>{signal.count ? 'ACTION' : 'CLEAR'}</span></div><strong>{signal.count}</strong><p>{signal.detail}</p></article>)}</div>
+    <div className="growth-analysis-callout"><BookOpen size={17} /><p><strong>Valid use cases:</strong> prioritise an unattended lead, follow up on a quote before it expires, collect an overdue balance, unblock a late task, and reset a missed handover date. A signal is a prompt for a human to verify—not an automatic message or proof of marketing performance. Checks inspect only the latest records loaded here.</p></div>
   </div>
 }

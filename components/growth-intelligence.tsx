@@ -1,13 +1,13 @@
 'use client'
 
 import { useActionState, useMemo, useState, type ReactNode } from 'react'
-import { Activity, ArrowUpRight, Check, CircleAlert, CircleHelp, ClipboardList, Copy, Database, Eye, Flag, Gauge, Lightbulb, Link2, MousePointerClick, Plus, Radio, Search, ShieldCheck, Users, Workflow, X } from 'lucide-react'
+import { Activity, ArrowUpRight, Check, CircleAlert, CircleHelp, ClipboardList, Copy, Database, Eye, Flag, Gauge, Lightbulb, Link2, MousePointerClick, Plus, Radio, Search, ShieldCheck, Workflow, X } from 'lucide-react'
 import { addCompetitorObservation, addOwnerDecision, addRoadmapItem, addTrackingEvent, saveTrackingIntegration, type GrowthActionState } from '@/app/actions/growth'
 import { EDITABLE_TRACKING_STATUSES, TRACKING_EVENT_NAMES, trackingModules, type TrackingStatus } from '@/lib/growth-catalog'
 import { buildEventSnippet, eventCategories, eventGuides, type EventCategory } from '@/lib/event-library'
 import type { getGrowthSnapshot } from '@/lib/growth-data'
 import type { getStudioSnapshot } from '@/lib/studio-data'
-import { CompetitorBenchmarkLibrary, GrowthSignals, InteriorGrowthKpis, SectorIntelligence } from '@/components/growth-analytics'
+import { CompetitorBenchmarkLibrary, GrowthSignals, InteriorGrowthKpis } from '@/components/growth-analytics'
 import { GrowthReportStudio } from '@/components/growth-ga4-report'
 import { NinetyDayRoadmap, OwnerDecisionPlaybook } from '@/components/growth-playbooks'
 import { StudioWorkflowHub } from '@/components/studio-workflow-hub'
@@ -26,7 +26,6 @@ const tabs = [
   { key: 'competitors', label: 'Competitors', icon: Eye },
   { key: 'kpis', label: 'Interior Growth KPIs', icon: Gauge },
   { key: 'report', label: 'Growth report', icon: Activity },
-  { key: 'sector', label: 'CRM & sector', icon: Users },
   { key: 'automation', label: 'CRM & Automation', icon: Workflow },
   { key: 'signals', label: 'Growth signals', icon: Lightbulb },
 ] as const
@@ -131,7 +130,6 @@ export function GrowthIntelligence({ data, studioData, onNavigate }: { data: Gro
         </>}
         {activeTab === 'kpis' && <InteriorGrowthKpis records={studioData.records} />}
         {activeTab === 'report' && <GrowthReportStudio records={studioData.records} />}
-        {activeTab === 'sector' && <SectorIntelligence records={studioData.records} />}
         {activeTab === 'automation' && <StudioAutomationPlaybook />}
         {activeTab === 'signals' && <GrowthSignals records={studioData.records} />}
       </div>

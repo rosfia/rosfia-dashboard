@@ -1,13 +1,15 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { ArrowRight, BarChart3, CheckCircle2, CircleAlert, Compass, Gauge, MapPin, MousePointerClick, RadioTower, SearchCheck, ShieldCheck, Sparkles, Workflow } from 'lucide-react'
+import { ArrowRight, BarChart3, CheckCircle2, CircleAlert, Compass, Gauge, MapPin, MousePointerClick, RadioTower, SearchCheck, ShieldCheck, Sparkles, Workflow, type LucideIcon } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts'
 import { ChartContainer, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
 import type { getStudioSnapshot } from '@/lib/studio-data'
 
 type Records = Awaited<ReturnType<typeof getStudioSnapshot>>['records']
 type Mode = 'workspace' | 'demo'
+type ChannelFilter = 'All tools' | 'Ads' | 'Tracking' | 'CRM & growth'
+type ChannelGuide = { name: string; group: Exclude<ChannelFilter, 'All tools'>; purpose: string; steps: string[]; outcome: string; measure: string; readyWhen: string; icon: LucideIcon }
 
 const chartConfig = { count: { label: 'People / records', color: 'var(--chart-1)' } } satisfies ChartConfig
 
@@ -20,15 +22,15 @@ const demoFunnel = [
   { stage: 'Won projects', count: 2 },
 ]
 
-const channelPlan = [
-  { workstream: 'Brand & offer', tools: 'Positioning · portfolio · proof', role: 'Make Rofsia’s service, style, process, locations and fit easy to understand.', measure: 'Qualified enquiry rate; proposal acceptance', gate: 'Confirm priority service, audience, project capacity and approved case-study rights.', icon: Compass },
-  { workstream: 'Local discovery', tools: 'Google Business Profile · local SEO', role: 'Help nearby homeowners and businesses find, assess and contact the studio.', measure: 'Profile calls / website actions; qualified local enquiries', gate: 'Verify profile ownership, service areas, categories, hours, photos and review process.', icon: MapPin },
-  { workstream: 'Demand creation', tools: 'Meta Ads · Facebook / Instagram', role: 'Test project visuals, before/after stories and consultation offers; retarget only with valid consent.', measure: 'Cost per qualified enquiry; site-visit rate', gate: 'Approved creative, landing page, spend cap, exclusions and lead-response owner.', icon: Sparkles },
-  { workstream: 'High-intent capture', tools: 'Google Search Ads', role: 'Capture people actively searching for interior design, renovation or commercial fit-out.', measure: 'Cost per qualified enquiry; signed-project value', gate: 'Keyword and negative-keyword plan, service-area targeting, conversion QA and stop rule.', icon: SearchCheck },
-  { workstream: 'Measurement foundation', tools: 'GTM · GA4 · UTMs', role: 'Create a shared event dictionary and preserve campaign source into the CRM.', measure: 'Source coverage; accepted enquiry events; QA pass rate', gate: 'Consent states, event definitions, test lead, duplicate check and published container review.', icon: BarChart3 },
-  { workstream: 'Server-side outcomes', tools: 'Meta Pixel + Conversions API · offline conversions', role: 'Send only eligible, server-confirmed outcomes and deduplicate browser/server copies.', measure: 'Match and deduplication health; qualified / won imports', gate: 'Consent and lawful basis, hashed eligible identifiers, stable event ID, access review and test events.', icon: ShieldCheck },
-  { workstream: 'Conversion optimization', tools: 'CRO · landing pages · enquiry forms', role: 'Improve clarity, trust, mobile usability and the path from portfolio to consultation.', measure: 'Accepted enquiry rate; qualified rate by page', gate: 'One test at a time, defined audience/window, baseline and no dark patterns.', icon: MousePointerClick },
-  { workstream: 'Sales follow-through', tools: 'CRM · automation · offline feedback', role: 'Assign an owner, follow up promptly, qualify honestly, and learn from won/lost outcomes.', measure: 'Response SLA; qualified-to-proposal; proposal-to-won; collected cash', gate: 'Human owner, explicit stage rules, opt-in before messaging, verified finance outcomes.', icon: Workflow },
+const channelGuides: ChannelGuide[] = [
+  { name: 'Google Search Ads', group: 'Ads', purpose: 'যারা এখনই “interior designer in Dhaka” বা renovation service খুঁজছেন, তাঁদের কাছে পৌঁছায়।', steps: ['একটি নির্দিষ্ট service ও service-area বাছুন।', 'কেনার ইচ্ছা আছে এমন search keyword দিন; অপ্রাসঙ্গিক শব্দ negative keyword-এ বাদ দিন।', 'প্রতিটি ad-কে মিলে যায় এমন service page-এ পাঠান।', 'প্রথমে ছোট budget cap দিন; CRM-এ qualified enquiry ও project outcome মিলিয়ে দেখুন।'], outcome: 'কোন search থেকে উপযুক্ত enquiry ও consultation এসেছে—তা বোঝা যায়।', measure: 'Cost per qualified enquiry · consultation rate · won project', readyWhen: 'Landing page, call/form tracking, lead owner এবং stop-budget ঠিক করা আছে।', icon: SearchCheck },
+  { name: 'Google Performance Max', group: 'Ads', purpose: 'একটি campaign দিয়ে Google Search, YouTube, Display, Discover, Gmail ও Maps-এ ad দেখাতে পারে।', steps: ['প্রথমে কোন verified conversion-এর জন্য optimize করবেন ঠিক করুন।', 'আসল project photo/video, service details এবং পরিষ্কার location signal দিন।', 'Search Ads-এর সঙ্গে আলাদা budget ও reporting রাখুন।', 'Lead quality ও CRM outcome পর্যাপ্ত না হওয়া পর্যন্ত budget বাড়াবেন না।'], outcome: 'Google-এর একাধিক placement জুড়ে reach ও conversion-এর ফল দেখা যায়; কোন search term-এ ad চলল তা Search campaign-এর মতো বিস্তারিত নাও হতে পারে।', measure: 'Qualified enquiry · conversion value · cost per outcome', readyWhen: 'Conversion tracking পরীক্ষিত, creative অনুমোদিত, service-area ও budget সীমা নির্ধারিত।', icon: Sparkles },
+  { name: 'Meta Ads · Facebook & Instagram', group: 'Ads', purpose: 'Interior makeover, before/after, material story বা consultation offer দিয়ে নতুন audience-এর আগ্রহ তৈরি করে।', steps: ['একটি audience ও একটি offer দিয়ে test শুরু করুন।', 'বাস্তব project creative ব্যবহার করুন; ছবি প্রকাশের অনুমতি নিশ্চিত করুন।', 'একই offer-এর landing page বা lead form দিন।', 'CRM-এ lead stage ও response time দেখে কোন creative ভালো enquiry আনে তুলনা করুন।'], outcome: 'কোন visual/offer মানুষকে enquiry করতে উৎসাহিত করে এবং সেই enquiry কতটা qualified—তা বোঝা যায়।', measure: 'Cost per accepted lead · qualified rate · site-visit rate', readyWhen: 'Pixel/Conversions API ও consent যাচাই, creative rights, lead-response owner এবং spend cap প্রস্তুত।', icon: Sparkles },
+  { name: 'Meta retargeting', group: 'Ads', purpose: 'আগে site দেখেছেন বা content-এর সঙ্গে যুক্ত হয়েছেন—এমন eligible audience-কে আবার প্রাসঙ্গিক service দেখায়।', steps: ['Consent ও platform policy মানে এমন audience source বাছুন।', 'Existing clients, recent converters এবং অপ্রাসঙ্গিক audience exclude করুন।', 'একটি helpful case study বা consultation offer দিয়ে সীমিত frequency test করুন।', 'নতুন ও returning lead আলাদা করে দেখুন।'], outcome: 'আগে আগ্রহ দেখানো মানুষের follow-up হয়—তবে শুধু ad view দেখে sale ধরে নেওয়া হয় না।', measure: 'Returning enquiries · qualified rate · frequency · cost per qualified lead', readyWhen: 'যথেষ্ট audience size, valid consent, exclusion rules ও conversion event আছে।', icon: RadioTower },
+  { name: 'GA4 + Google Tag Manager', group: 'Tracking', purpose: 'GA4 website visit ও action report করে; GTM অনুমোদিত tracking tag কোথায় চলবে তা পরিচালনা করে।', steps: ['Form success, call click ও WhatsApp click-এর event name নির্দিষ্ট করুন।', 'GTM-এ trigger ও consent condition বসান; Preview-তে test করুন।', 'GA4 Realtime-এ test event এবং ভুল/duplicate event যাচাই করুন।', 'Publish-এর পর CRM enquiry-এর সঙ্গে উৎস মিলে কি না sample check করুন।'], outcome: 'মানুষ কোন page থেকে এসে enquiry করেছে তার নির্ভরযোগ্য ভিত্তি তৈরি হয়।', measure: 'Valid enquiry events · source coverage · duplicate rate', readyWhen: 'Consent banner, event definitions, test form এবং container access review সম্পন্ন।', icon: BarChart3 },
+  { name: 'UTM + CRM attribution', group: 'Tracking', purpose: 'Campaign link-এর source, medium ও campaign নাম CRM enquiry-তে ধরে রাখে।', steps: ['একই naming rule-এ source, medium, campaign পূরণ করুন।', 'Ad থেকে landing page এবং enquiry form পর্যন্ত UTM অক্ষত থাকে কি না পরীক্ষা করুন।', 'CRM-এ first-touch আলাদা করে রাখুন; last-touch চাইলে সেটিও স্পষ্টভাবে চিহ্নিত করুন।', 'Quote, won project ও payment পর্যন্ত lead record-এর সঙ্গে উৎস মিলিয়ে নিন।'], outcome: 'কোন campaign থেকে enquiry, quote ও বাস্তব business outcome এসেছে—তার trace তৈরি হয়।', measure: 'Source-filled leads · qualified-by-source · won value by source', readyWhen: 'Form integration, CRM field mapping এবং attribution window-এর নিয়ম স্থির।', icon: MousePointerClick },
+  { name: 'Google Business Profile + Local SEO', group: 'CRM & growth', purpose: 'Google Search ও Maps-এ আশপাশের client-দের কাছে studio-র service, portfolio ও contact details দেখায়।', steps: ['Profile-এর ownership, category, service area, phone ও hours যাচাই করুন।', 'বাস্তব project photo ও পরিষ্কার service page যোগ করুন।', 'Review-এর উত্তর দিন; review-এর জন্য চাপ বা পুরস্কার দেবেন না।', 'Profile action থেকে আসা call/enquiry CRM-এ source হিসেবে লিখুন।'], outcome: 'Local discovery থেকে call বা enquiry আসছে কি না বোঝা যায় এবং studio profile ঠিক থাকে।', measure: 'Profile calls · website actions · local qualified enquiries', readyWhen: 'Business details সঠিক, location/service area যাচাই, call tracking policy ঠিক।', icon: MapPin },
+  { name: 'CRM follow-up + offline outcomes', group: 'CRM & growth', purpose: 'Enquiry থেকে qualification, visit, quote, won project ও collected payment পর্যন্ত একই sales journey ধরে।', steps: ['নতুন enquiry-তে owner ও next follow-up date দিন।', 'Budget, room type, location ও timeline—client যা বলেছেন তাই নথিভুক্ত করুন।', 'Quote পাঠানো, accepted/declined এবং project outcome আপডেট করুন।', 'Consent ও platform rules মানলে কেবল verified outcome ad platform-এ import করুন।'], outcome: 'শুধু click বা form নয়—কোন channel বাস্তব project ও collected cash আনছে তা তুলনা করা যায়।', measure: 'Response time · quote-to-win rate · collected value · margin', readyWhen: 'CRM stages, owner, consent, verified finance event এবং import deduplication নিয়ম আছে।', icon: Workflow },
 ]
 
 const roadmap = [
@@ -53,19 +55,21 @@ function countStages(records: Records) {
 
 export function GrowthPerformanceEngine({ records }: { records: Records }) {
   const [mode, setMode] = useState<Mode>('workspace')
+  const [filter, setFilter] = useState<ChannelFilter>('All tools')
   const workspaceFunnel = useMemo(() => countStages(records), [records])
   const chartRows = mode === 'demo' ? demoFunnel : workspaceFunnel
   const leadsCount = records.leads.length
   const wonCount = records.leads.filter((lead) => lead.status === 'won').length
   const sourceCaptured = records.leads.filter((lead) => lead.source?.trim() && !['unknown', 'not set'].includes(lead.source.trim().toLowerCase())).length
+  const visibleGuides = channelGuides.filter((guide) => filter === 'All tools' || guide.group === filter)
 
   return <div className="growth-analysis-stack growth-engine">
     <div className="growth-panel-heading">
-      <div><span className="panel-kicker">PERFORMANCE MARKETING · FROM FOUNDATION TO SCALE</span><h2>One growth system for Rofsia</h2><p>Brand creates trust. Local discovery and paid media create demand. Tracking shows what works. Sales follow-through turns the right enquiries into profitable projects.</p></div>
+      <div><span className="panel-kicker">PERFORMANCE MARKETING · FROM FOUNDATION TO SCALE</span><h2>One growth system for Rofsia</h2><p>কোন tool কী করে, কীভাবে শুরু করবেন, আর কাজ হলে কোন ফল দেখবেন—এক জায়গায় সহজ গাইড।</p></div>
       <span className="growth-honesty"><Gauge size={14} /> Growth operating model</span>
     </div>
 
-    <div className="growth-engine-principle"><span><CircleAlert size={17} /></span><p><strong>Scale business outcomes—not clicks.</strong> Treat accepted, qualified enquiries, signed projects and collected cash as the decision signals. Ad spend, attributed revenue and ROAS stay unavailable until a real platform connection and finance reconciliation are verified.</p></div>
+    <div className="growth-engine-principle"><span><CircleAlert size={17} /></span><p><strong>Click নয়, business outcome-এ budget বাড়ান।</strong> আগে enquiry সত্যি CRM-এ এসেছে কি না, lead qualified কি না এবং project/payment হয়েছে কি না দেখুন। Ad spend, ROAS বা platform result এখানে live নয়—এগুলো দেখাতে account connection ও verified data দরকার।</p></div>
 
     <div className="growth-engine-stage-flow" aria-label="Growth system stages">
       {['Brand & proof', 'Discovery', 'Qualified enquiry', 'Project won', 'Collected value'].map((stage, index) => <div className="growth-engine-stage" key={stage}><span>{stage}</span>{index < 4 && <ArrowRight size={15} aria-hidden="true" />}</div>)}
@@ -86,8 +90,18 @@ export function GrowthPerformanceEngine({ records }: { records: Records }) {
     </section>
 
     <section className="growth-engine-channel-section" aria-labelledby="growth-engine-channel-title">
-      <div className="growth-engine-section-head"><div><span className="panel-kicker">IMPLEMENTATION MAP · WHAT EACH TOOL DOES</span><h3 id="growth-engine-channel-title">Channels, measurement and launch gates</h3><p>Use this sequence as the build brief; the labels are not claims that accounts are connected or campaigns are running.</p></div></div>
-      <div className="growth-engine-table-wrap"><table className="growth-engine-table"><caption className="sr-only">Rofsia performance marketing tools, purpose, success measures, and go-live requirements</caption><thead><tr><th scope="col">Workstream / tools</th><th scope="col">Role in the system</th><th scope="col">Primary measure</th><th scope="col">Go-live gate</th></tr></thead><tbody>{channelPlan.map(({ workstream, tools, role, measure, gate, icon: Icon }) => <tr key={workstream}><th scope="row"><span className="growth-engine-workstream"><Icon size={16} aria-hidden="true" /><span><strong>{workstream}</strong><small>{tools}</small></span></span></th><td>{role}</td><td>{measure}</td><td>{gate}</td></tr>)}</tbody></table></div>
+      <div className="growth-engine-section-head"><div><span className="panel-kicker">TOOLKIT · ADS, TRACKING & CRM</span><h3 id="growth-engine-channel-title">আপনার কাজের tool guide</h3><p>একটি tool বাছুন, কী করতে হবে দেখুন, তারপর ফল মাপুন। এখানে কোনো ad account সংযুক্ত বা campaign চালু করা হয়নি।</p></div></div>
+      <div className="growth-engine-filter" role="group" aria-label="Filter growth tools">{(['All tools', 'Ads', 'Tracking', 'CRM & growth'] as const).map((item) => <button type="button" key={item} aria-pressed={filter === item} className={filter === item ? 'is-active' : ''} onClick={() => setFilter(item)}>{item}</button>)}</div>
+      <div className="growth-guide-grid">
+        {visibleGuides.map(({ name, group, purpose, steps, outcome, measure, readyWhen, icon: Icon }) => <article className="growth-guide-card" key={name}>
+          <div className="growth-guide-top"><span className="growth-guide-icon"><Icon size={17} aria-hidden="true" /></span><span className="growth-guide-category">{group}</span></div>
+          <h4>{name}</h4>
+          <p className="growth-guide-purpose">{purpose}</p>
+          <div className="growth-guide-block"><strong>কী করবেন</strong><ol>{steps.map((step) => <li key={step}>{step}</li>)}</ol></div>
+          <div className="growth-guide-outcome"><strong>কী ফল পাবেন</strong><p>{outcome}</p></div>
+          <div className="growth-guide-footer"><span><b>ফল মাপবেন</b>{measure}</span><span><b>শুরু করার আগে</b>{readyWhen}</span></div>
+        </article>)}
+      </div>
     </section>
 
     <section className="growth-engine-roadmap-section" aria-labelledby="growth-engine-roadmap-title">
@@ -95,6 +109,6 @@ export function GrowthPerformanceEngine({ records }: { records: Records }) {
       <div className="growth-engine-roadmap">{roadmap.map((item) => <article key={item.phase}><span>{item.phase}</span><h4>{item.title}</h4><p>{item.tasks}</p><CheckCircle2 size={17} aria-hidden="true" /></article>)}</div>
     </section>
 
-    <div className="growth-analysis-callout"><RadioTower size={16} /><p><strong>Current platform boundary:</strong> the app has tracking guides, CRM records and manual QA. It does not yet fetch Meta, Google Ads, Google Business Profile or GA4 account data, send server-side events, or run marketing automation. Connect and verify each service before treating its metrics as live.</p></div>
+    <div className="growth-analysis-callout"><RadioTower size={16} /><p><strong>Platform boundary:</strong> এই গাইডগুলো setup plan, live data feed নয়। Google, Meta, GA4 বা অন্য account যুক্ত ও যাচাই না হওয়া পর্যন্ত বাস্তব spend, leads, ROAS বা automation outcome দাবি করা হবে না।</p></div>
   </div>
 }

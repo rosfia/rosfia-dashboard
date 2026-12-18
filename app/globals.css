@@ -1131,3 +1131,24 @@ h1, h2, h3, p { margin-top: 0; }
   .growth-engine-chart .recharts-cartesian-axis-tick_text { font-size: 9px; }
   .growth-engine-stage-flow { margin-right: -4px; }
 }
+.growth-engine-filter { display: flex; flex-wrap: wrap; gap: 7px; }
+.growth-engine-filter button { min-height: 35px; padding: 0 12px; border: 1px solid var(--border); border-radius: 7px; background: var(--card); color: var(--muted-foreground); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.growth-engine-filter button.is-active { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
+.growth-engine-filter button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.growth-guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.growth-guide-card { display: flex; min-width: 0; flex-direction: column; gap: 12px; padding: 15px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+.growth-guide-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.growth-guide-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 7px; background: var(--secondary); color: var(--primary); }
+.growth-guide-category { padding: 5px 8px; border-radius: 999px; background: var(--secondary); color: var(--muted-foreground); font-size: 10px; font-weight: 650; }
+.growth-guide-card h4 { margin: -4px 0 0; font-size: 15px; line-height: 1.4; }
+.growth-guide-purpose { margin: -7px 0 0; color: var(--muted-foreground); font-size: 12px; line-height: 1.55; }
+.growth-guide-block, .growth-guide-outcome, .growth-guide-footer > span { padding-top: 10px; border-top: 1px solid var(--border); }
+.growth-guide-block > strong, .growth-guide-outcome > strong, .growth-guide-footer b { display: block; margin-bottom: 5px; color: var(--foreground); font-size: 11px; }
+.growth-guide-block ol { display: flex; flex-direction: column; gap: 6px; margin: 0; padding-left: 18px; color: var(--muted-foreground); font-size: 11px; line-height: 1.5; }
+.growth-guide-block li::marker { color: var(--primary); font-weight: 700; }
+.growth-guide-outcome { padding: 10px; border: 0; border-radius: 6px; background: var(--secondary); }
+.growth-guide-outcome p { margin: 0; color: var(--foreground); font-size: 11px; line-height: 1.5; }
+.growth-guide-footer { display: flex; flex-direction: column; gap: 9px; margin-top: auto; }
+.growth-guide-footer > span { color: var(--muted-foreground); font-size: 11px; line-height: 1.5; }
+.growth-guide-footer b { margin-bottom: 3px; }
+@media (max-width: 680px) { .growth-guide-grid { grid-template-columns: 1fr; } }

@@ -103,7 +103,7 @@ export function StudioAutomationPlaybook() {
         <div>
           <span className="panel-kicker">INTERIOR BUSINESS · CRM PLAYBOOK</span>
           <h2 id="automation-playbook-title">স্টুডিওর কাজের জন্য প্রস্তাবিত automation</h2>
-          <p>Enquiry থেকে handover—কোন ঘটনায় কী কাজ হবে, কেন দরকার এবং কোথায় owner-এর অনুমতি লাগবে।</p>
+          <p>সহজভাবে: কখন automation শুরু হবে, এটি কী কাজ করবে, আপনার কী উপকার হবে, আর কোন ধাপে owner-এর অনুমতি লাগবে। Enquiry থেকে handover—পুরো client journey এক জায়গায়।</p>
         </div>
         <span className="growth-honesty"><ClipboardCheck size={14} /> Blueprint only</span>
       </div>

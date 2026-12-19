@@ -56,9 +56,17 @@ function countStages(records: Records) {
 export function GrowthPerformanceEngine({ records }: { records: Records }) {
   const [mode, setMode] = useState<Mode>('workspace')
   const [filter, setFilter] = useState<ChannelFilter>('All tools')
+  const [demoSpend, setDemoSpend] = useState(12000)
+  const [qualifiedLeadTarget, setQualifiedLeadTarget] = useState(1000)
   const workspaceFunnel = useMemo(() => countStages(records), [records])
   const chartRows = mode === 'demo' ? demoFunnel : workspaceFunnel
   const leadsCount = records.leads.length
+  const acceptedEnquiries = demoFunnel.find((row) => row.stage === 'Accepted enquiries')?.count ?? 0
+  const qualifiedEnquiries = demoFunnel.find((row) => row.stage === 'Qualified leads')?.count ?? 0
+  const wonProjects = demoFunnel.find((row) => row.stage === 'Won projects')?.count ?? 0
+  const sampleCostPerQualifiedLead = qualifiedEnquiries > 0 ? demoSpend / qualifiedEnquiries : null
+  const decisionReady = demoSpend > 0 && qualifiedLeadTarget > 0 && sampleCostPerQualifiedLead !== null
+  const withinDemoTarget = sampleCostPerQualifiedLead !== null && demoSpend > 0 && qualifiedLeadTarget > 0 && sampleCostPerQualifiedLead <= qualifiedLeadTarget
   const wonCount = records.leads.filter((lead) => lead.status === 'won').length
   const sourceCaptured = records.leads.filter((lead) => lead.source?.trim() && !['unknown', 'not set'].includes(lead.source.trim().toLowerCase())).length
   const visibleGuides = channelGuides.filter((guide) => filter === 'All tools' || guide.group === filter)
@@ -83,6 +91,20 @@ export function GrowthPerformanceEngine({ records }: { records: Records }) {
         <article><span>Won projects</span><strong>{mode === 'demo' ? '2' : wonCount}</strong><small>{mode === 'demo' ? 'Synthetic scenario; not Rofsia results' : 'Current CRM stage; not attributed ROAS'}</small></article>
       </div>
       {mode === 'demo' && <div className="growth-analysis-callout"><Sparkles size={16} /><p><strong>Illustrative demo only.</strong> 1,160 visits → 29 accepted enquiries → 16 qualified → 10 consultations / visits → 6 proposals → 2 wins. These are invented example counts, not platform data, a forecast or a claimed Rofsia result.</p></div>}
+      {mode === 'demo' && <section className="growth-worked-case" aria-labelledby="growth-worked-case-title">
+        <div className="growth-worked-case-heading"><div><span className="panel-kicker">WORKED CASE · EDITABLE ASSUMPTIONS</span><h4 id="growth-worked-case-title">Dhaka home-refresh campaign test</h4><p>একই demo funnel-এ budget বদলান; qualified enquiry-র খরচ ও next step সঙ্গে সঙ্গে হিসাব হবে।</p></div><span className="growth-honesty"><Sparkles size={14} /> Synthetic example</span></div>
+        <div className="growth-worked-case-fields">
+          <label className="growth-worked-case-field" htmlFor="growth-demo-spend">Sample test budget (BDT)<input id="growth-demo-spend" type="number" inputMode="numeric" min={1} max={10000000} step={500} value={demoSpend} onChange={(event) => setDemoSpend(Math.min(10000000, Math.max(0, Number(event.target.value) || 0)))} /></label>
+          <label className="growth-worked-case-field" htmlFor="growth-demo-target">Maximum cost per qualified enquiry (BDT)<input id="growth-demo-target" type="number" inputMode="numeric" min={1} max={1000000} step={100} value={qualifiedLeadTarget} onChange={(event) => setQualifiedLeadTarget(Math.min(1000000, Math.max(0, Number(event.target.value) || 0)))} /></label>
+        </div>
+        <div className="growth-worked-case-results" aria-label="Calculated sample campaign results">
+          <article><span>Cost per accepted enquiry</span><strong>৳{acceptedEnquiries ? Math.round(demoSpend / acceptedEnquiries).toLocaleString('en-US') : '—'}</strong><small>Budget ÷ {acceptedEnquiries} sample enquiries</small></article>
+          <article><span>Cost per qualified enquiry</span><strong>{sampleCostPerQualifiedLead === null ? '—' : `৳${Math.round(sampleCostPerQualifiedLead).toLocaleString('en-US')}`}</strong><small>Budget ÷ {qualifiedEnquiries} sample qualified enquiries</small></article>
+          <article><span>Cost per sample win</span><strong>{wonProjects ? `৳${Math.round(demoSpend / wonProjects).toLocaleString('en-US')}` : '—'}</strong><small>Budget ÷ {wonProjects} sample wins · not project profit</small></article>
+        </div>
+        <div className="growth-worked-case-decision" aria-live="polite"><strong>{!decisionReady ? 'Enter a positive budget and cost cap' : withinDemoTarget ? 'Sample cost is within the test cap' : 'Sample cost is above the test cap'}</strong><p>{!decisionReady ? 'দুইটি amount শূন্যের বেশি হলে হিসাব ও next step দেখাবে।' : withinDemoTarget ? 'এই sample-এ capped test চালিয়ে যাওয়ার signal; budget scale করার প্রমাণ নয়। আগে signed project value, gross margin ও team capacity যাচাই করুন।' : 'Budget বাড়াবেন না; targeting, offer, landing page এবং lead follow-up যাচাই করে তারপর সীমিত test পুনরায় চালান।'}</p></div>
+        <p className="growth-worked-case-note">ডেমো funnel-এর 1,160 visit, 29 accepted enquiry, 16 qualified enquiry ও 2টি win কাল্পনিক। Budget ও target-ও শুধু input assumption; বাস্তব ad spend, আয়, margin, forecast বা Rofsia result নয়। Revenue attribution নেই, তাই ROAS হিসাব করা হয়নি।</p>
+      </section>}
       <div className="growth-engine-chart-card"><div className="growth-engine-chart-head"><div><h4>{mode === 'demo' ? 'Illustrative acquisition funnel' : 'CRM stage progression'}</h4><p>{mode === 'demo' ? 'Synthetic top-of-funnel example · no revenue or ROAS implied' : 'Cumulative current-stage counts from latest loaded CRM leads; not a time-based conversion cohort.'}</p></div><span className="growth-honesty">{mode === 'demo' ? 'DEMO DATA' : 'PRIVATE CRM'}</span></div>
         <ChartContainer config={chartConfig} className="growth-engine-chart"><BarChart data={chartRows} layout="vertical" margin={{ left: 4, right: 14 }}><CartesianGrid horizontal={false} stroke="var(--border)" /><XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} /><YAxis dataKey="stage" type="category" width={mode === 'demo' ? 126 : 164} tickLine={false} axisLine={false} /><Tooltip content={<ChartTooltipContent />} /><Bar dataKey="count" fill="var(--color-count)" radius={[0, 4, 4, 0]} /></BarChart></ChartContainer>
         {mode === 'workspace' && leadsCount === 0 && <p className="growth-engine-empty">No CRM enquiries are loaded yet. Add real enquiries to populate this chart; demo values are kept separate.</p>}

@@ -72,13 +72,17 @@ function getStatus(records: { integrationKey?: string; checkKey?: string; status
   return (records.find((record) => record[type] === key)?.status as TrackingStatus | undefined) ?? (type === 'integrationKey' ? 'NOT CONNECTED' : 'PENDING VALIDATION')
 }
 
+async function fetchGrowthData(url: string): Promise<GrowthSnapshot> {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(response.status === 401 ? 'Your session expired. Sign in again to view Growth intelligence.' : 'Growth data is temporarily unavailable.')
+  return await response.json() as GrowthSnapshot
+}
+
 export function GrowthIntelligence({ studioData, onNavigate, onLoadAnalyticsData }: { studioData: StudioSnapshot; onNavigate: (section: 'leads' | 'projects' | 'quotes' | 'tasks' | 'vendors' | 'invoices' | 'feedback' | 'channelPosts') => void; onLoadAnalyticsData: () => Promise<boolean> }) {
-  const { data: growthData, error, isLoading, mutate } = useSWR<GrowthSnapshot>('/api/growth', async (url: string) => {
-    const response = await fetch(url)
-    if (!response.ok) throw new Error(response.status === 401 ? 'Your session expired. Sign in again to view Growth intelligence.' : 'Growth data is temporarily unavailable.')
-    return await response.json() as GrowthSnapshot
-  })
+  const { data: growthData, error, isLoading, mutate } = useSWR<GrowthSnapshot>('/api/growth?section=initial', fetchGrowthData)
   const [activeTab, setActiveTab] = useState('events' as GrowthTab)
+  const sectionKey = activeTab === 'roadmap' ? 'roadmap' : activeTab === 'competitors' ? 'competitors' : null
+  const { data: sectionData, error: sectionError, mutate: mutateSection } = useSWR<GrowthSnapshot>(sectionKey ? `/api/growth?section=${sectionKey}` : null, fetchGrowthData)
   const [createOpen, setCreateOpen] = useState<GrowthCreateType | null>(null)
   const [hasGrowthWorkspaceData, setHasGrowthWorkspaceData] = useState(false)
   const [growthWorkspaceLoading, setGrowthWorkspaceLoading] = useState(false)
@@ -86,7 +90,7 @@ export function GrowthIntelligence({ studioData, onNavigate, onLoadAnalyticsData
 
   function handleTabChange(tab: GrowthTab) {
     setActiveTab(tab)
-    const needsFullWorkspaceData = ['engine', 'setup', 'kpis', 'report', 'automation'].includes(tab)
+    const needsFullWorkspaceData = ['engine', 'kpis', 'report', 'automation'].includes(tab)
     if (!needsFullWorkspaceData || hasGrowthWorkspaceData || growthWorkspaceLoading) return
     setGrowthWorkspaceLoading(true)
     setGrowthWorkspaceFailed(false)
@@ -99,14 +103,14 @@ export function GrowthIntelligence({ studioData, onNavigate, onLoadAnalyticsData
   }
   if (isLoading || !growthData && !error) return <section className="growth-view"><div className="growth-heading"><div><span className="studio-eyebrow"><span /> TRACKING &amp; ATTRIBUTION</span><h1>Growth intelligence</h1><p>Preparing your workspace insights. You can choose a section while the private records load.</p></div><span className="growth-source-note"><Database size={15} /> Private to your workspace</span></div><div className="growth-summary growth-summary-loading" aria-hidden="true">{tabs.slice(0, 4).map(({ key }) => <div key={key}><span /><strong /><p /></div>)}</div><GrowthTabs activeTab={activeTab} onChange={handleTabChange} /><div className="growth-panel" role="tabpanel" id={`growth-panel-${activeTab}`} aria-labelledby={`growth-tab-${activeTab}`}><div className="growth-loading-message" role="status" aria-live="polite"><Database size={17} /><span>Loading your Growth records…</span></div><GrowthTabLoading /></div></section>
   if (error || !growthData) return <section className="growth-view"><div className="growth-heading"><div><span className="studio-eyebrow"><span /> TRACKING &amp; ATTRIBUTION</span><h1>Growth intelligence</h1><p>Could not load your private Growth records.</p></div></div><div className="growth-analysis-callout" role="alert"><span>{error instanceof Error ? error.message : 'Growth data is temporarily unavailable.'}</span><button className="growth-signal-action" type="button" onClick={() => void mutate()}>Try again</button></div></section>
-  const data = { ...growthData, events: growthData.events.map((event) => ({ ...event, occurredAt: new Date(String(event.occurredAt)) })) }
+  const data = { ...growthData, ...(sectionData ?? {}), events: growthData.events.map((event) => ({ ...event, occurredAt: new Date(String(event.occurredAt)) })) }
   const liveCount = data.integrations.filter((item) => item.status === 'LIVE').length
   const manualCount = data.integrations.filter((item) => item.status === 'MANUAL').length
   const openStudioTasks = studioData.summary.openTasks
   const workspaceSignals = [
 
-    { label: 'Enquiries', value: studioData.records.leads.length.toLocaleString('en-BD'), context: 'Saved in your CRM' },
-    { label: 'Campaign records', value: studioData.records.campaigns.length.toLocaleString('en-BD'), context: 'Owner-entered workspace data' },
+    { label: 'Enquiries', value: studioData.summary.leadCount.toLocaleString('en-BD'), context: 'Saved in your CRM' },
+    { label: 'Campaign records', value: studioData.summary.campaignCount.toLocaleString('en-BD'), context: 'Owner-entered workspace data' },
     { label: 'Recorded events', value: data.events.length.toLocaleString('en-BD'), context: 'First-party event ledger' },
     { label: 'Cash received', value: new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', maximumFractionDigits: 0 }).format(studioData.summary.cashReceived), context: 'Paid invoices in your workspace' },
   ]
@@ -132,7 +136,7 @@ export function GrowthIntelligence({ studioData, onNavigate, onLoadAnalyticsData
       <GrowthTabs activeTab={activeTab} onChange={handleTabChange} />
 
       <div className="growth-panel" role="tabpanel" id={`growth-panel-${activeTab}`} aria-labelledby={`growth-tab-${activeTab}`}>
-        {['engine', 'setup', 'kpis', 'report', 'automation'].includes(activeTab) && growthWorkspaceLoading ? <div className="growth-data-loading" role="status" aria-live="polite"><strong>Loading private workspace records</strong><span>We only fetch the full CRM and finance data when an analysis module needs it.</span><GrowthTabLoading /></div> : ['engine', 'setup', 'kpis', 'report', 'automation'].includes(activeTab) && growthWorkspaceFailed ? <div className="growth-analysis-callout" role="alert"><span>Could not load the records needed for this module.</span><button className="growth-signal-action" type="button" onClick={() => handleTabChange(activeTab)}>Try again</button></div> : <>
+        {sectionError ? <div className="growth-analysis-callout" role="alert"><span>Could not load this Growth section.</span><button className="growth-signal-action" type="button" onClick={() => void mutateSection()}>Try again</button></div> : sectionKey && !sectionData ? <div className="growth-data-loading" role="status" aria-live="polite"><strong>Loading {sectionKey === 'roadmap' ? 'roadmap' : 'competitor'} records</strong><span>Only this section&apos;s private records are being fetched.</span><GrowthTabLoading /></div> : ['engine', 'kpis', 'report', 'automation'].includes(activeTab) && growthWorkspaceLoading ? <div className="growth-data-loading" role="status" aria-live="polite"><strong>Loading private workspace records</strong><span>We only fetch the full CRM and finance data when an analysis module needs it.</span><GrowthTabLoading /></div> : ['engine', 'kpis', 'report', 'automation'].includes(activeTab) && growthWorkspaceFailed ? <div className="growth-analysis-callout" role="alert"><span>Could not load the records needed for this module.</span><button className="growth-signal-action" type="button" onClick={() => handleTabChange(activeTab)}>Try again</button></div> : <>
         {activeTab === 'engine' && <GrowthPerformanceEngine records={studioData.records} />}
         {activeTab === 'setup' && <>
           <div className="growth-panel-heading"><div><span className="panel-kicker">12 TRACKING MODULES</span><h2>Connection inventory</h2><p>Statuses are owner-managed until a platform can be verified in this app.</p></div><span className="growth-honesty"><CircleHelp size={14} /> No credentials stored here</span></div>

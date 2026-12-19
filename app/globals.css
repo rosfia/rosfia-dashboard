@@ -357,7 +357,7 @@ h1, h2, h3, p { margin-top: 0; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
 
 .auth-page { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(390px, .9fr); min-height: 100vh; background: var(--background); }
-.auth-photo { min-height: 100vh; background: linear-gradient(180deg, #26332d14, #26332d60), url('/rofsia-living-room.png') center / cover; }
+.auth-photo { min-height: 100vh; background: linear-gradient(180deg, #26332d14, #26332d60), url('/rofsia-living-room.webp') center / cover; }
 .auth-panel { display: flex; flex-direction: column; justify-content: center; width: min(100%, 520px); min-height: 100vh; margin: 0 auto; padding: 42px clamp(28px, 6vw, 78px); }
 .auth-brand { display: inline-flex; align-items: center; gap: 11px; align-self: flex-start; color: var(--foreground); text-decoration: none; }
 .auth-brand > span:last-child { display: flex; flex-direction: column; gap: 2px; }

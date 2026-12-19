@@ -12,7 +12,7 @@ const GrowthIntelligence = dynamic(
 
 function warmGrowth() {
   void import('@/components/growth-intelligence')
-  void preload('/api/growth', async (url: string) => {
+  void preload('/api/growth?section=initial', async (url: string) => {
     const response = await fetch(url)
     if (!response.ok) throw new Error('Growth data unavailable')
     return response.json()

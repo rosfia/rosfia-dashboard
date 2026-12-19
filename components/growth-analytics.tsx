@@ -191,6 +191,34 @@ export function InteriorGrowthReport({ records, events }: ReportProps) {
   const qualifiedRate = rate(qualified, leads.length)
   const leadWinRate = rate(won, leads.length)
   const rangeLabel = range === 'all' ? 'All loaded records' : `Last ${range} days`
+  const campaignKey = (value: string | null | undefined) => value?.trim().toLocaleLowerCase() ?? ''
+  const campaignNames = new Map<string, string>()
+  for (const campaign of realCampaigns) campaignNames.set(campaignKey(campaign.name), campaign.name)
+  for (const lead of leads) if (lead.campaign?.trim()) campaignNames.set(campaignKey(lead.campaign), campaignNames.get(campaignKey(lead.campaign)) ?? lead.campaign.trim())
+  for (const event of reportEvents) if (event.campaign?.trim()) campaignNames.set(campaignKey(event.campaign), campaignNames.get(campaignKey(event.campaign)) ?? event.campaign.trim())
+  const campaignAttribution = [...campaignNames.entries()].map(([key, name]) => {
+    const campaignLeads = leads.filter((lead) => campaignKey(lead.campaign) === key)
+    const campaignEvents = reportEvents.filter((event) => campaignKey(event.campaign) === key)
+    const registeredCampaign = realCampaigns.find((campaign) => campaignKey(campaign.name) === key)
+    const sourceLabels = new Set([...campaignLeads.map((lead) => lead.source), ...campaignEvents.map((event) => event.source)].filter((value): value is string => Boolean(value?.trim())))
+    const mediumLabels = new Set([...campaignLeads.map((lead) => lead.medium), ...campaignEvents.map((event) => event.medium)].filter((value): value is string => Boolean(value?.trim())))
+    const dimensions = [
+      ...[...sourceLabels].map((value) => `source: ${value}`),
+      ...[...mediumLabels].map((value) => `medium: ${value}`),
+    ]
+    const qualifiedLeads = campaignLeads.filter((lead) => qualifiedStages.includes(lead.status))
+    return {
+      name,
+      channel: registeredCampaign?.channel ?? 'Not registered',
+      dimensions,
+      events: campaignEvents.length,
+      enquiries: campaignLeads.length,
+      qualified: qualifiedLeads.length,
+      won: campaignLeads.filter((lead) => lead.status === 'won').length,
+      pipeline: qualifiedLeads.reduce((sum, lead) => sum + Number(lead.estimatedValue || 0), 0),
+      spend: registeredCampaign ? Number(registeredCampaign.spend || 0) : null,
+    }
+  }).sort((a, b) => b.enquiries - a.enquiries || b.events - a.events || a.name.localeCompare(b.name))
 
   return <div className="growth-analysis-stack">
     <div className="growth-panel-heading"><div><span className="panel-kicker">OWNER VIEW · CRM + EVENT LEDGER</span><h2>Acquisition to paid project</h2><p>Follow recorded interest, CRM stage, and cash collection using your workspace records—not modeled sessions.</p></div><span className="growth-honesty"><BarChart3 size={14} /> Real records · demo rows excluded</span></div>
@@ -214,6 +242,11 @@ export function InteriorGrowthReport({ records, events }: ReportProps) {
       <article className="growth-report-kpi"><span>Campaign ROAS</span><strong>Unavailable</strong><p>No verified campaign-to-paid-project attribution is stored.</p></article>
     </div>
     <div className="growth-panel-heading growth-subheading"><div><span className="panel-kicker">CRM SOURCE SEGMENTATION</span><h2>Lead source → qualification → win</h2><p>Owner-entered source compared with current CRM outcomes; source labels are not verified ad attribution.</p></div></div>
+    <section className="growth-report-card" aria-labelledby="campaign-attribution-title">
+      <div className="growth-panel-heading growth-subheading"><div><span className="panel-kicker">UTM + CRM CAMPAIGN MATCH</span><h3 id="campaign-attribution-title">Campaign attribution overview</h3><p>Match exact campaign labels from lead records and tagged event rows. Campaign spend is lifetime owner-entered data; outcomes are current CRM stages.</p></div><span className="growth-honesty">{campaignAttribution.length} campaign labels</span></div>
+      {campaignAttribution.length ? <div className="growth-analysis-table-wrap"><table className="growth-analysis-table"><caption className="sr-only">Campaign-tagged events, enquiries, current outcomes, estimated qualified pipeline, and recorded lifetime spend</caption><thead><tr><th scope="col">Campaign</th><th scope="col">Registered channel</th><th scope="col">Source / medium labels</th><th scope="col">Tagged events</th><th scope="col">Enquiries</th><th scope="col">Qualified or later</th><th scope="col">Won</th><th scope="col">Qualified pipeline estimate</th><th scope="col">Lifetime spend</th></tr></thead><tbody>{campaignAttribution.map((row) => <tr key={row.name}><th scope="row">{row.name}</th><td>{row.channel}</td><td>{row.dimensions.join(' · ') || 'Not recorded'}</td><td>{row.events}</td><td>{row.enquiries}</td><td>{row.qualified}</td><td>{row.won}</td><td>{money(row.pipeline)}</td><td>{row.spend === null ? 'Not registered' : money(row.spend)}</td></tr>)}</tbody></table></div> : <div className="growth-empty"><strong>No campaign labels in this cohort</strong><span>Add campaign names consistently to enquiries and tagged event records to see attribution context here.</span></div>}
+      <p className="growth-analysis-footnote">Campaign names are matched case-insensitively across manually recorded fields; similar but differently spelled labels remain separate. Tagged events are rows, not unique visitors. Spend is not time-filtered. Estimated pipeline is not signed revenue, collected cash, or ROAS.</p>
+    </section>
     <div className="growth-report-columns">
       <section className="growth-report-card"><h3>Recorded source performance</h3><p>Filtered lead cohort by recorded source. Compare counts, not causal channel effectiveness.</p><div className="growth-channel-bars">{byChannel.length ? byChannel.map(([name, items]) => <div className="growth-channel-bar" key={name}><span>{name}</span><div className="growth-channel-track" aria-label={`${items.length} enquiries`}><div className="growth-channel-fill" style={{ width: `${items.length / Math.max(1, ...byChannel.map(([, group]) => group.length)) * 100}%` }} /></div><strong>{items.length} leads · {items.filter((lead) => qualifiedStages.includes(lead.status)).length} qualified · {items.filter((lead) => lead.status === 'won').length} won</strong></div>) : <p className="growth-analysis-muted">No real leads in this period.</p>}</div></section>
       <section className="growth-report-card"><h3>Funnel review</h3><p>Current-stage distribution in the selected creation cohort—not timestamped conversion rates.</p><div className="growth-funnel-row"><span>Source label present</span><strong>{sourceCoverage} <small>· {sourceComplete}/{leads.length}</small></strong></div><div className="growth-funnel-row"><span>Qualified or later</span><strong>{qualifiedRate} <small>· {qualified}</small></strong></div><div className="growth-funnel-row"><span>Consultation or later</span><strong>{qualified ? rate(consultations, qualified) : '—'} <small>· {consultations}</small></strong></div><div className="growth-funnel-row"><span>Proposal or later</span><strong>{qualified ? rate(proposal, qualified) : '—'} <small>· {proposal}</small></strong></div><div className="growth-funnel-row"><span>Won</span><strong>{leadWinRate} <small>· {won}</small></strong></div><div className="growth-analysis-callout"><TrendingUp size={16} /><p><strong>Better next step:</strong> standardize source/campaign at intake, then review where current leads stall. Historical conversion time needs stage-change timestamps before it can be calculated accurately.</p></div></section>

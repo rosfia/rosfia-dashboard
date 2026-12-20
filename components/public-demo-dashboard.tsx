@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { Activity, BriefcaseBusiness, CalendarDays, FileText, LayoutDashboard, Users, Wallet } from 'lucide-react'
 
 const navigation = [
@@ -67,8 +68,14 @@ export function PublicDemoDashboard() {
           </section>
 
           <div className="public-demo-notice" role="note">
-            <strong>You&apos;re viewing a public demo.</strong>
-            <span>Everything below is fictional sample data. Your private studio records never appear in this demo.</span>
+            <div className="public-demo-copy">
+              <strong>You&apos;re viewing a public demo.</strong>
+              <span>Everything below is fictional sample data. Your private studio records never appear in this demo.</span>
+            </div>
+            <div className="public-demo-access">
+              <Link href="/auth/sign-in" className="public-demo-login">Sign in to your studio</Link>
+              <Link href="/auth/sign-up" className="public-demo-create">Create an account</Link>
+            </div>
           </div>
 
           <section className="studio-scorecards" aria-label="Sample studio summary">
